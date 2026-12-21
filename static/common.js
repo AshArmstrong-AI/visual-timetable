@@ -1,6 +1,7 @@
 /* Shared by the wall view and the editor: drawings, category colours, cards, server calls. */
 var CAT_COLOURS = { 'Morning': '#F2B33D', 'Self care': '#3FA7A0', 'Food': '#EE8A3C', 'School': '#4A90D9',
-  'Play': '#6DBE5C', 'Places': '#9B7BD4', 'Bedtime': '#5C6BC0', 'Support': '#E2574C' };
+  'Play': '#6DBE5C', 'Places': '#9B7BD4', 'Bedtime': '#5C6BC0', 'Feelings': '#E68BB0',
+  'People': '#B8865B', 'Special': '#D4A02A', 'Support': '#E2574C' };
 var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /* Drawings live in icons.js (loaded first). */
@@ -8,6 +9,7 @@ var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
 
 function picture(img) {
+  if (img && img.indexOf('sym:') === 0) img = '/sym/' + parseInt(img.slice(4), 10) + '.png';
   if (img && img.indexOf('icon:') === 0) {
     return '<svg viewBox="0 0 120 120" aria-hidden="true">' + (ICONS[img.slice(5)] || ICONS.star) + '</svg>';
   }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Home visual timetable: wall view + phone editor. Python standard library only."""
-import base64, datetime, json, os, re, subprocess, threading, time, uuid
+import base64, datetime, json, os, re, subprocess, threading, time, urllib.parse, urllib.request, uuid
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -21,10 +21,20 @@ except Exception:
 def now():
     return datetime.datetime.now(TZ) if TZ else datetime.datetime.now()
 
-CATS = ['Morning', 'Self care', 'Food', 'School', 'Play', 'Places', 'Bedtime', 'Support']
+CATS = ['Morning', 'Self care', 'Food', 'School', 'Play', 'Places', 'Bedtime', 'Feelings', 'People', 'Special', 'Support']
+
+# Picture catalogue: ARASAAC pictograms bundled in static/sym (see static/catalog.json for the credit).
+def load_catalog():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'catalog.json')) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {'items': []}
+CATALOG = load_catalog()
+SYMS = {c['key']: c['sym'] for c in CATALOG['items']}
 
 def lib(label, cat, minutes, icon):
-    return {'label': label, 'cat': cat, 'min': minutes, 'img': 'icon:' + icon}
+    return {'label': label, 'cat': cat, 'min': minutes, 'img': 'sym:%d' % SYMS[icon] if icon in SYMS else 'icon:' + icon}
 
 HOLIDAY_MORNING = {'name': 'Holiday morning', 'start': '07:30', 'days': [0, 1, 2, 3, 4], 'when': 'holiday',
                    'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'play', 'snack']}
@@ -147,6 +157,14 @@ def migrate():
             DATA['routines']['bedtime'].setdefault('tomorrow', True)
         done.append('tomorrow-card')
         save()
+    if 'arasaac-1' not in done:
+        # Swap the built-in drawings for the matching catalogue picture. Photos and drawings picked by hand
+        # for a different activity are left alone (the drawing name must match the activity id).
+        for aid, item in DATA['library'].items():
+            if item.get('img') == 'icon:' + aid and aid in SYMS:
+                item['img'] = 'sym:%d' % SYMS[aid]
+        done.append('arasaac-1')
+        save()
 
 def parse_day(s):
     return datetime.date.fromisoformat(s)
@@ -252,6 +270,67 @@ def remove_image(path):
         if os.path.exists(p):
             os.remove(p)
 
+# Searching the full ARASAAC set needs the internet; the bundled catalogue does not.
+ARASAAC_API = 'https://api.arasaac.org/v1/pictograms/en/'
+ARASAAC_IMG = 'https://static.arasaac.org/pictograms/%d/%d_300.png'
+SYM_CACHE = os.path.join(DATA_DIR, 'symcache')
+
+def fetch_url(url, limit=2_000_000):
+    req = urllib.request.Request(url, headers={'User-Agent': 'home-visual-timetable'})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        return r.read(limit)
+
+def symbol_search(q):
+    q = q.strip()[:40]
+    if not q:
+        return []
+    out, seen = [], set()
+    tries = [('bestsearch', q), ('search', q)]
+    words = [w for w in re.split(r'\W+', q) if len(w) > 2]
+    tries += [('search', w) for w in words if w != q]
+    tries += [('search', w[:-1]) for w in words if w.endswith('s') and len(w) > 3]
+    for kind, term in tries:
+        if len(out) >= 12:
+            break
+        try:
+            res = json.loads(fetch_url(ARASAAC_API + kind + '/' + urllib.parse.quote(term)))
+        except Exception as e:
+            if getattr(e, 'code', 0) == 404:
+                continue
+            raise
+        for x in res:
+            if x.get('_id') in seen or x.get('sex') or x.get('violence'):
+                continue
+            seen.add(x['_id'])
+            kw = [k.get('keyword') for k in x.get('keywords', []) if k.get('keyword')]
+            out.append({'sym': x['_id'], 'label': kw[0] if kw else q})
+    return out[:40]
+
+def symbol_png(sid):
+    """Bundled picture, else a cached download."""
+    p = os.path.join(STATIC, 'sym', '%d.png' % sid)
+    if os.path.isfile(p):
+        return p
+    os.makedirs(SYM_CACHE, exist_ok=True)
+    p = os.path.join(SYM_CACHE, '%d.png' % sid)
+    if not os.path.isfile(p):
+        raw = fetch_url(ARASAAC_IMG % (sid, sid))
+        if not raw.startswith(b'\x89PNG'):
+            raise ValueError('not a picture')
+        with open(p + '.tmp', 'wb') as f:
+            f.write(raw)
+        os.replace(p + '.tmp', p)
+    return p
+
+def use_symbol(sid):
+    """The img value for a chosen picture: bundled ones by number, others copied into the data folder."""
+    if os.path.isfile(os.path.join(STATIC, 'sym', '%d.png' % sid)):
+        return 'sym:%d' % sid
+    src = symbol_png(sid); fn = 'arasaac_%d_%s.png' % (sid, uuid.uuid4().hex[:6])
+    with open(src, 'rb') as a, open(os.path.join(IMG_DIR, fn), 'wb') as b:
+        b.write(a.read())
+    return '/img/' + fn
+
 MIME = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
         '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json'}
 
@@ -304,6 +383,19 @@ class H(BaseHTTPRequestHandler):
             return self.file(os.path.join(STATIC, os.path.basename(p)))
         if p.startswith('/img/'):
             return self.file(os.path.join(IMG_DIR, os.path.basename(p)), cache=True)
+        m = re.fullmatch(r'/sym/(\d{1,7})\.png', p)
+        if m:
+            try:
+                return self.file(symbol_png(int(m.group(1))), cache=True)
+            except Exception:
+                return self.send(502, {'error': 'picture not available offline'})
+        if p == '/api/catalog':
+            return self.send(200, CATALOG, cache=True)
+        if p == '/api/symbols/search':
+            try:
+                return self.send(200, {'results': symbol_search(parse_qs(u.query).get('q', [''])[0])})
+            except Exception:
+                return self.send(502, {'error': 'Could not reach ARASAAC. Is the internet working?'})
         if p == '/api/data':
             since = parse_qs(u.query).get('since', [''])[0]
             with LOCK:
@@ -374,6 +466,8 @@ class H(BaseHTTPRequestHandler):
             item['min'] = max(0, min(int(b.get('min', item.get('min', 10)) or 0), 240))
             if b.get('image'):
                 old = item.get('img'); item['img'] = save_image(b['image'], re.sub(r'\W', '', aid)); remove_image(old)
+            elif b.get('sym'):
+                old = item.get('img'); item['img'] = use_symbol(int(b['sym'])); remove_image(old)
             elif b.get('icon'):
                 old = item.get('img'); item['img'] = 'icon:' + re.sub(r'[^a-z_]', '', b['icon']); remove_image(old)
             L[aid] = item

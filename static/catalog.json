@@ -1,0 +1,732 @@
+{
+"source": "ARASAAC",
+"credit": "Pictograms: Sergio Palao. Origin: ARASAAC (https://arasaac.org). Licence: CC BY-NC-SA 4.0. Owner: Government of Arag\u00f3n (Spain).",
+"items": [
+{
+"key": "wake_up",
+"label": "wake up",
+"cat": "Morning",
+"sym": 31857
+},
+{
+"key": "get_up",
+"label": "get up",
+"cat": "Morning",
+"sym": 6549
+},
+{
+"key": "dressed",
+"label": "get dressed",
+"cat": "Morning",
+"sym": 2781
+},
+{
+"key": "shoes",
+"label": "shoes on",
+"cat": "Morning",
+"sym": 14534
+},
+{
+"key": "coat",
+"label": "coat on",
+"cat": "Morning",
+"sym": 27052
+},
+{
+"key": "make_bed",
+"label": "make bed",
+"cat": "Morning",
+"sym": 5481
+},
+{
+"key": "hair",
+"label": "brush hair",
+"cat": "Self care",
+"sym": 2512
+},
+{
+"key": "toilet",
+"label": "toilet",
+"cat": "Self care",
+"sym": 2430
+},
+{
+"key": "wash_hands",
+"label": "wash hands",
+"cat": "Self care",
+"sym": 8977
+},
+{
+"key": "teeth",
+"label": "brush teeth",
+"cat": "Self care",
+"sym": 31880
+},
+{
+"key": "shower",
+"label": "shower",
+"cat": "Self care",
+"sym": 32162
+},
+{
+"key": "wash_face",
+"label": "wash face",
+"cat": "Self care",
+"sym": 34611
+},
+{
+"key": "medicine",
+"label": "medicine",
+"cat": "Self care",
+"sym": 2962
+},
+{
+"key": "blow_nose",
+"label": "blow nose",
+"cat": "Self care",
+"sym": 39947
+},
+{
+"key": "cut_nails",
+"label": "cut nails",
+"cat": "Self care",
+"sym": 10152
+},
+{
+"key": "sun_cream",
+"label": "sun cream",
+"cat": "Self care",
+"sym": 21568
+},
+{
+"key": "breakfast",
+"label": "breakfast",
+"cat": "Food",
+"sym": 28667
+},
+{
+"key": "lunch",
+"label": "lunch",
+"cat": "Food",
+"sym": 28669
+},
+{
+"key": "dinner",
+"label": "dinner",
+"cat": "Food",
+"sym": 28675
+},
+{
+"key": "snack",
+"label": "snack",
+"cat": "Food",
+"sym": 28206
+},
+{
+"key": "drink",
+"label": "drink",
+"cat": "Food",
+"sym": 2276
+},
+{
+"key": "water",
+"label": "water",
+"cat": "Food",
+"sym": 2248
+},
+{
+"key": "milk",
+"label": "milk",
+"cat": "Food",
+"sym": 2445
+},
+{
+"key": "fruit",
+"label": "fruit",
+"cat": "Food",
+"sym": 28339
+},
+{
+"key": "sandwich",
+"label": "sandwich",
+"cat": "Food",
+"sym": 3383
+},
+{
+"key": "cooking",
+"label": "cooking",
+"cat": "Food",
+"sym": 2342
+},
+{
+"key": "set_table",
+"label": "set the table",
+"cat": "Food",
+"sym": 5549
+},
+{
+"key": "bag",
+"label": "school bag",
+"cat": "School",
+"sym": 2475
+},
+{
+"key": "school",
+"label": "school",
+"cat": "School",
+"sym": 3082
+},
+{
+"key": "nursery",
+"label": "nursery",
+"cat": "School",
+"sym": 39661
+},
+{
+"key": "teacher",
+"label": "teacher",
+"cat": "School",
+"sym": 28003
+},
+{
+"key": "classroom",
+"label": "classroom",
+"cat": "School",
+"sym": 39686
+},
+{
+"key": "playground",
+"label": "playground",
+"cat": "School",
+"sym": 33064
+},
+{
+"key": "pe",
+"label": "PE",
+"cat": "School",
+"sym": 10258
+},
+{
+"key": "lunchbox",
+"label": "lunchbox",
+"cat": "School",
+"sym": 39457
+},
+{
+"key": "circle_time",
+"label": "circle time",
+"cat": "School",
+"sym": 27575
+},
+{
+"key": "play",
+"label": "play",
+"cat": "Play",
+"sym": 2439
+},
+{
+"key": "toy",
+"label": "toys",
+"cat": "Play",
+"sym": 9813
+},
+{
+"key": "blocks",
+"label": "blocks",
+"cat": "Play",
+"sym": 4935
+},
+{
+"key": "drawing",
+"label": "drawing",
+"cat": "Play",
+"sym": 8088
+},
+{
+"key": "painting",
+"label": "painting",
+"cat": "Play",
+"sym": 5574
+},
+{
+"key": "puzzle",
+"label": "puzzle",
+"cat": "Play",
+"sym": 2540
+},
+{
+"key": "garden",
+"label": "garden",
+"cat": "Play",
+"sym": 30608
+},
+{
+"key": "trampoline",
+"label": "trampoline",
+"cat": "Play",
+"sym": 23891
+},
+{
+"key": "bike",
+"label": "bike",
+"cat": "Play",
+"sym": 5517
+},
+{
+"key": "scooter",
+"label": "scooter",
+"cat": "Play",
+"sym": 2508
+},
+{
+"key": "ball",
+"label": "ball",
+"cat": "Play",
+"sym": 31892
+},
+{
+"key": "tablet",
+"label": "tablet",
+"cat": "Play",
+"sym": 28099
+},
+{
+"key": "tv",
+"label": "TV",
+"cat": "Play",
+"sym": 2782
+},
+{
+"key": "music",
+"label": "music",
+"cat": "Play",
+"sym": 32131
+},
+{
+"key": "dancing",
+"label": "dancing",
+"cat": "Play",
+"sym": 2652
+},
+{
+"key": "reading",
+"label": "books",
+"cat": "Play",
+"sym": 31680
+},
+{
+"key": "outside",
+"label": "play outside",
+"cat": "Play",
+"sym": 36145
+},
+{
+"key": "swing",
+"label": "swing",
+"cat": "Play",
+"sym": 5430
+},
+{
+"key": "slide",
+"label": "slide",
+"cat": "Play",
+"sym": 37020
+},
+{
+"key": "sandpit",
+"label": "sandpit",
+"cat": "Play",
+"sym": 6049
+},
+{
+"key": "bubbles",
+"label": "bubbles",
+"cat": "Play",
+"sym": 6945
+},
+{
+"key": "cars",
+"label": "toy cars",
+"cat": "Play",
+"sym": 2340
+},
+{
+"key": "train_set",
+"label": "train set",
+"cat": "Play",
+"sym": 5094
+},
+{
+"key": "tidy",
+"label": "tidy up",
+"cat": "Play",
+"sym": 8680
+},
+{
+"key": "park",
+"label": "park",
+"cat": "Places",
+"sym": 2859
+},
+{
+"key": "shop",
+"label": "shopping",
+"cat": "Places",
+"sym": 8985
+},
+{
+"key": "car",
+"label": "car",
+"cat": "Places",
+"sym": 2339
+},
+{
+"key": "bus",
+"label": "bus",
+"cat": "Places",
+"sym": 2263
+},
+{
+"key": "train",
+"label": "train",
+"cat": "Places",
+"sym": 7282
+},
+{
+"key": "doctor",
+"label": "doctor",
+"cat": "Places",
+"sym": 2467
+},
+{
+"key": "dentist",
+"label": "dentist",
+"cat": "Places",
+"sym": 11229
+},
+{
+"key": "hospital",
+"label": "hospital",
+"cat": "Places",
+"sym": 3116
+},
+{
+"key": "hairdresser",
+"label": "haircut",
+"cat": "Places",
+"sym": 2849
+},
+{
+"key": "swimming",
+"label": "swimming",
+"cat": "Places",
+"sym": 24903
+},
+{
+"key": "library",
+"label": "library",
+"cat": "Places",
+"sym": 3065
+},
+{
+"key": "cafe",
+"label": "cafe",
+"cat": "Places",
+"sym": 10283
+},
+{
+"key": "walk",
+"label": "walk",
+"cat": "Places",
+"sym": 8651
+},
+{
+"key": "beach",
+"label": "beach",
+"cat": "Places",
+"sym": 2826
+},
+{
+"key": "farm",
+"label": "farm",
+"cat": "Places",
+"sym": 3337
+},
+{
+"key": "zoo",
+"label": "zoo",
+"cat": "Places",
+"sym": 4773
+},
+{
+"key": "home",
+"label": "home",
+"cat": "Places",
+"sym": 2317
+},
+{
+"key": "church",
+"label": "church",
+"cat": "Places",
+"sym": 3118
+},
+{
+"key": "soft_play",
+"label": "soft play",
+"cat": "Places",
+"sym": 8191
+},
+{
+"key": "go_out",
+"label": "go out",
+"cat": "Places",
+"sym": 4772
+},
+{
+"key": "bath",
+"label": "bath",
+"cat": "Bedtime",
+"sym": 6058
+},
+{
+"key": "undress",
+"label": "get undressed",
+"cat": "Bedtime",
+"sym": 11232
+},
+{
+"key": "pyjamas",
+"label": "pyjamas",
+"cat": "Bedtime",
+"sym": 2522
+},
+{
+"key": "story",
+"label": "story",
+"cat": "Bedtime",
+"sym": 5973
+},
+{
+"key": "cuddle",
+"label": "cuddle",
+"cat": "Bedtime",
+"sym": 4550
+},
+{
+"key": "sleep",
+"label": "sleep",
+"cat": "Bedtime",
+"sym": 2369
+},
+{
+"key": "bed",
+"label": "bed",
+"cat": "Bedtime",
+"sym": 4553
+},
+{
+"key": "quiet_time",
+"label": "quiet time",
+"cat": "Bedtime",
+"sym": 31937
+},
+{
+"key": "lights_off",
+"label": "lights off",
+"cat": "Bedtime",
+"sym": 8027
+},
+{
+"key": "happy",
+"label": "happy",
+"cat": "Feelings",
+"sym": 31849
+},
+{
+"key": "sad",
+"label": "sad",
+"cat": "Feelings",
+"sym": 31939
+},
+{
+"key": "angry",
+"label": "angry",
+"cat": "Feelings",
+"sym": 31884
+},
+{
+"key": "tired",
+"label": "tired",
+"cat": "Feelings",
+"sym": 31925
+},
+{
+"key": "hurt",
+"label": "hurt",
+"cat": "Feelings",
+"sym": 28769
+},
+{
+"key": "mummy",
+"label": "Mummy",
+"cat": "People",
+"sym": 31148
+},
+{
+"key": "daddy",
+"label": "Daddy",
+"cat": "People",
+"sym": 2497
+},
+{
+"key": "sister",
+"label": "sister",
+"cat": "People",
+"sym": 2422
+},
+{
+"key": "brother",
+"label": "brother",
+"cat": "People",
+"sym": 2423
+},
+{
+"key": "grandma",
+"label": "Grandma",
+"cat": "People",
+"sym": 23709
+},
+{
+"key": "grandad",
+"label": "Grandad",
+"cat": "People",
+"sym": 23717
+},
+{
+"key": "baby",
+"label": "baby",
+"cat": "People",
+"sym": 2275
+},
+{
+"key": "friends",
+"label": "friends",
+"cat": "People",
+"sym": 2255
+},
+{
+"key": "christmas",
+"label": "Christmas",
+"cat": "Special",
+"sym": 3092
+},
+{
+"key": "birthday",
+"label": "birthday",
+"cat": "Special",
+"sym": 28491
+},
+{
+"key": "party",
+"label": "party",
+"cat": "Special",
+"sym": 7099
+},
+{
+"key": "presents",
+"label": "presents",
+"cat": "Special",
+"sym": 3149
+},
+{
+"key": "holiday",
+"label": "holiday trip",
+"cat": "Special",
+"sym": 39446
+},
+{
+"key": "wait",
+"label": "wait",
+"cat": "Support",
+"sym": 8109
+},
+{
+"key": "change",
+"label": "change",
+"cat": "Support",
+"sym": 31953
+},
+{
+"key": "finished",
+"label": "finished",
+"cat": "Support",
+"sym": 28429
+},
+{
+"key": "help",
+"label": "help",
+"cat": "Support",
+"sym": 4570
+},
+{
+"key": "calm",
+"label": "calm down",
+"cat": "Support",
+"sym": 32780
+},
+{
+"key": "breathe",
+"label": "deep breaths",
+"cat": "Support",
+"sym": 34508
+},
+{
+"key": "choose",
+"label": "choose",
+"cat": "Support",
+"sym": 30510
+},
+{
+"key": "yes",
+"label": "yes",
+"cat": "Support",
+"sym": 31973
+},
+{
+"key": "no",
+"label": "no",
+"cat": "Support",
+"sym": 31859
+},
+{
+"key": "quiet",
+"label": "quiet",
+"cat": "Support",
+"sym": 5936
+},
+{
+"key": "look",
+"label": "look",
+"cat": "Support",
+"sym": 2474
+},
+{
+"key": "listen",
+"label": "listen",
+"cat": "Support",
+"sym": 2381
+},
+{
+"key": "sit_down",
+"label": "sit down",
+"cat": "Support",
+"sym": 25082
+},
+{
+"key": "first",
+"label": "first",
+"cat": "Support",
+"sym": 4726
+}
+]
+}
