@@ -9,7 +9,6 @@ var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
 
 function picture(img) {
-  if (img && img.indexOf('sym:') === 0) img = '/sym/' + parseInt(img.slice(4), 10) + '.png';
   if (img && img.indexOf('icon:') === 0) {
     return '<svg viewBox="0 0 120 120" aria-hidden="true">' + (ICONS[img.slice(5)] || ICONS.star) + '</svg>';
   }

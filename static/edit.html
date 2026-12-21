@@ -73,7 +73,7 @@ nav svg { width: 24px; height: 24px; }
 .icons button { aspect-ratio: 1; border-radius: 10px; border: 1.5px solid #DDD5C7; background: #FFFFFF; padding: 4px; }
 .icons.syms { grid-template-columns: repeat(4, 1fr); }
 .icons.syms button { aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
-.icons.syms img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.icons.syms svg { width: 100%; aspect-ratio: 1; }
 .icons.syms span { font-size: 12px; line-height: 1.15; color: #555; text-align: center; overflow-wrap: anywhere; }
 .picker { margin: 10px 0 4px; }
 .picker .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -82,8 +82,6 @@ nav svg { width: 24px; height: 24px; }
 .picker input[type=search] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #DDD5C7; font: inherit; margin-bottom: 8px; }
 .picker .row2 { display: flex; gap: 6px; } .picker .row2 input { flex: 1; margin: 0; } .picker .row2 .btn { flex: 0 0 auto; width: auto; padding: 0 16px; }
 .picker .hint { font-size: 12.5px; color: #777; margin: 6px 0 8px; }
-.credit { font-size: 11.5px; color: #8A8478; text-align: center; margin: 24px 12px 12px; line-height: 1.4; }
-.credit a { color: inherit; }
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #FFFFFF; padding: 10px 16px; border-radius: 99px; font-size: 14px; z-index: 20; }
 </style>
 </head>
@@ -91,7 +89,6 @@ nav svg { width: 24px; height: 24px; }
 <button id="towall" onclick="location.href='/wall'">◀ Back to the wall</button>
 <header><div><h1 id="title">Today</h1><div class="sub" id="sub"></div></div><div class="live" id="live">Live on wall</div></header>
 <main id="main"></main>
-<p class="credit">Pictures: Sergio Palao, <a href="https://arasaac.org" target="_blank" rel="noopener">ARASAAC</a> (Government of Aragón), licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</p>
 <nav id="nav"></nav>
 <div id="sheet"></div>
 <script src="/static/icons.js"></script>
@@ -209,44 +206,23 @@ function drawRoutineEdit() {
   $('rn').oninput = function () { r.name = this.value; }; $('rs').oninput = function () { r.start = this.value; };
 }
 
-var CAT_LIST = null;
-function catalogue() { return CAT_LIST ? Promise.resolve(CAT_LIST) : api('/api/catalog').then(function (j) { CAT_LIST = j; return j; }); }
-
 function openItem(id) {
   var it = id ? JSON.parse(JSON.stringify(D.library[id])) : { label: '', cat: ui.cat !== 'All' ? ui.cat : 'Play', min: 10, img: 'icon:star' };
-  var draft = { id: id, item: it, image: null, icon: null, sym: null, picker: id ? '' : 'cat', filter: '', found: null, searching: false, query: '' };
-  function choose(img, label, cat) {
-    draft.item.img = img; draft.picker = '';
-    if (label && !draft.item.label.trim()) { draft.item.label = label; if (cat && D.cats.indexOf(cat) >= 0) draft.item.cat = cat; }
-    show();
+  var draft = { id: id, item: it, image: null, icon: null, picker: !id, filter: '' };
+  function list() {
+    var f = draft.filter.trim().toLowerCase();
+    return (window.PICTURES || []).filter(function (p) { return !f || p[1].toLowerCase().indexOf(f) >= 0 || p[2].toLowerCase().indexOf(f) >= 0; });
   }
-  function grid(list) {
-    return list.length ? '<div class="icons syms">' + list.map(function (c) {
-      return '<button data-sym="' + c.sym + '" data-label="' + esc(c.label) + '" data-cat="' + esc(c.cat || '') + '" aria-label="' + esc(c.label) + '">' +
-        '<img src="/sym/' + c.sym + '.png" alt="" loading="lazy"><span>' + esc(c.label) + '</span></button>';
-    }).join('') + '</div>' : '<div class="empty">Nothing found</div>';
-  }
-  function pickerHtml() {
-    if (!draft.picker) return '';
-    var tabs = [['cat', 'Picture list'], ['web', 'Find more'], ['draw', 'Drawings']].map(function (t) {
-      return '<button class="tab' + (draft.picker === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('');
-    var body = '';
-    if (draft.picker === 'cat') {
-      var f = draft.filter.trim().toLowerCase(), items = (CAT_LIST || { items: [] }).items.filter(function (c) { return !f || c.label.toLowerCase().indexOf(f) >= 0 || c.cat.toLowerCase().indexOf(f) >= 0; });
-      body = '<input type="search" id="pf" placeholder="Type to narrow, e.g. park" value="' + esc(draft.filter) + '">' + (CAT_LIST ? '<div id="pg">' + grid(items) + '</div>' : '<div class="empty">Loading…</div>');
-    } else if (draft.picker === 'web') {
-      body = '<div class="row2"><input type="search" id="pq" placeholder="Any word, e.g. haircut" value="' + esc(draft.query) + '"><button class="btn pri" id="pgo">Search</button></div>' +
-        '<p class="hint">Searches thousands more ARASAAC pictures online. The one you pick is saved on the board.</p>' +
-        (draft.searching ? '<div class="empty">Searching…</div>' : draft.found ? grid(draft.found) : '');
-    } else {
-      body = '<div class="icons">' + Object.keys(ICONS).map(function (k) { return '<button data-icon="' + k + '" aria-label="' + k + '">' + picture('icon:' + k, 5) + '</button>'; }).join('') + '</div>';
-    }
-    return '<div class="picker"><div class="tabs">' + tabs + '</div>' + body + '</div>';
+  function grid() {
+    var items = list();
+    return items.length ? '<div class="icons syms">' + items.map(function (p) {
+      return '<button data-icon="' + p[0] + '" data-label="' + esc(p[1]) + '" data-cat="' + esc(p[2]) + '" aria-label="' + esc(p[1]) + '">' + picture('icon:' + p[0]) + '<span>' + esc(p[1]) + '</span></button>';
+    }).join('') + '</div>' : '<div class="empty">No picture for that yet. Try another word, or take a photo.</div>';
   }
   function show() {
     var h = '<div class="in"><h2>' + (id ? 'Edit activity' : 'New activity') + '</h2><div class="preview">' + card(draft.item, { label: draft.item.label || 'name' }) + '</div>' +
       '<div class="btns"><button class="btn pri" id="dr">' + (draft.picker ? 'Hide pictures' : 'Choose a picture') + '</button><label class="btn" style="display:flex;align-items:center;justify-content:center">Take or choose photo<input type="file" id="ph" accept="image/*" hidden></label></div>' +
-      pickerHtml() +
+      (draft.picker ? '<div class="picker"><input type="search" id="pf" placeholder="Type to find, e.g. park" value="' + esc(draft.filter) + '"><div id="pg">' + grid() + '</div></div>' : '') +
       '<label class="f" for="nm">Word on the card</label><input type="text" id="nm" maxlength="40" value="' + esc(draft.item.label) + '" placeholder="e.g. brush teeth">' +
       '<label class="f" for="ct">Category (sets the border colour)</label><select id="ct">' + D.cats.map(function (c) { return '<option' + (c === draft.item.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
       '<div class="btns" style="margin-top:16px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="sv">Save</button></div>' +
@@ -256,35 +232,28 @@ function openItem(id) {
     $('sheet').querySelector('.sheet').scrollTop = top;
     $('nm').oninput = function () { draft.item.label = this.value; $('sheet').querySelector('.preview').innerHTML = card(draft.item, { label: draft.item.label || 'name' }); };
     $('ct').onchange = function () { draft.item.cat = this.value; show(); };
-    $('dr').onclick = function () { draft.picker = draft.picker ? '' : 'cat'; show(); };
-    $('sheet').querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { draft.picker = b.dataset.tab; show(); if (b.dataset.tab === 'web' && $('pq')) $('pq').focus(); }; });
-    function bindSyms() {
-      $('sheet').querySelectorAll('[data-sym]').forEach(function (b) { b.onclick = function () { draft.sym = +b.dataset.sym; draft.image = null; draft.icon = null; choose('sym:' + b.dataset.sym, b.dataset.label, b.dataset.cat); }; });
+    $('dr').onclick = function () { draft.picker = !draft.picker; show(); };
+    function bind() {
+      $('sheet').querySelectorAll('[data-icon]').forEach(function (b) {
+        b.onclick = function () {
+          draft.icon = b.dataset.icon; draft.image = null; draft.item.img = 'icon:' + draft.icon; draft.picker = false;
+          if (!draft.item.label.trim()) { draft.item.label = b.dataset.label; if (D.cats.indexOf(b.dataset.cat) >= 0) draft.item.cat = b.dataset.cat; }
+          show();
+        };
+      });
     }
-    bindSyms();
-    if ($('pf')) $('pf').oninput = function () {
-      draft.filter = this.value; var f = draft.filter.trim().toLowerCase();
-      $('pg').innerHTML = grid(CAT_LIST.items.filter(function (c) { return !f || c.label.toLowerCase().indexOf(f) >= 0 || c.cat.toLowerCase().indexOf(f) >= 0; })); bindSyms();
-    };
-    function search() {
-      draft.query = $('pq').value; if (!draft.query.trim()) return;
-      draft.searching = true; show();
-      api('/api/symbols/search?q=' + encodeURIComponent(draft.query)).then(function (j) { draft.found = j.results; }).catch(function (e) { draft.found = null; toast(e.message); })
-        .then(function () { draft.searching = false; show(); });
-    }
-    if ($('pgo')) { $('pgo').onclick = search; $('pq').onkeydown = function (e) { if (e.key === 'Enter') search(); }; }
-    $('sheet').querySelectorAll('[data-icon]').forEach(function (b) { b.onclick = function () { draft.icon = b.dataset.icon; draft.image = null; draft.sym = null; choose('icon:' + draft.icon); }; });
-    $('ph').onchange = function () { var f = this.files[0]; if (!f) return; shrink(f, function (url) { draft.image = url; draft.icon = null; draft.sym = null; draft.picker = ''; draft.item.img = url; show(); }); };
+    bind();
+    if ($('pf')) $('pf').oninput = function () { draft.filter = this.value; $('pg').innerHTML = grid(); bind(); };
+    $('ph').onchange = function () { var f = this.files[0]; if (!f) return; shrink(f, function (url) { draft.image = url; draft.icon = null; draft.picker = false; draft.item.img = url; show(); }); };
     $('cx').onclick = closeSheet;
     $('sv').onclick = function () {
       if (!draft.item.label.trim()) return toast('Add the word for the card');
-      api('/api/library/save', { id: id, label: draft.item.label, cat: draft.item.cat, min: draft.item.min, image: draft.image, icon: draft.icon, sym: draft.sym })
+      api('/api/library/save', { id: id, label: draft.item.label, cat: draft.item.cat, min: draft.item.min, image: draft.image, icon: draft.icon })
         .then(function (j) { closeSheet(); toast('Saved'); return refresh().then(function () { if (ui.pick && !id) addPicked(j.id); }); }).catch(fail);
     };
     if ($('dl')) $('dl').onclick = function () { if (confirm('Delete "' + draft.item.label + '"? It will also be removed from routines.')) { closeSheet(); post('/api/library/delete', { id: id }, 'Deleted'); } };
   }
   show();
-  catalogue().then(function () { if (draft.picker === 'cat' && $('pg') === null) show(); }).catch(function () {});
 }
 function closeSheet() { $('sheet').innerHTML = ''; }
 function shrink(file, cb) {

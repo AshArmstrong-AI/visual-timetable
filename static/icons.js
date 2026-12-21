@@ -43,6 +43,45 @@
   function window_(x, y, w, h) { return R(x, y, w, h, 2, C.sky) + L((x + w / 2) + ',' + y + ' ' + (x + w / 2) + ',' + (y + h), 1.8) + L(x + ',' + (y + h / 2) + ' ' + (x + w) + ',' + (y + h / 2), 1.8); }
   function bubble(x, y, r) { return O(x, y, r, C.white, 1.6) + '<circle cx="' + (x - r * 0.35) + '" cy="' + (y - r * 0.35) + '" r="' + r * 0.25 + '" fill="' + SH + '"/>'; }
 
+
+  /* ---- helpers for the larger picture set ---- */
+  /* A big blank face for feelings: eyes and mouth only, same soft shading. */
+  function face(feat, x, y, r) {
+    x = x || 60; y = y || 62; r = r || 42;
+    return head(x, y, r) + feat;
+  }
+  function dot(x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 4) + '" fill="' + K + '"/>'; }
+  function line(d, w, col) { return '<path d="' + d + '" fill="none" stroke="' + (col || K) + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function cheeks() { return '<circle cx="36" cy="74" r="6" fill="' + C.pink + '" fill-opacity="0.6"/><circle cx="84" cy="74" r="6" fill="' + C.pink + '" fill-opacity="0.6"/>'; }
+  /* Hair drawn round a blank head at x,y radius r. kind: long, short, bun, curly, pig. */
+  function hairBack(x, y, r, kind, col) {
+    if (kind === 'long') return P('M' + (x - r - 3) + ' ' + (y + r + 6) + 'V' + y + 'a' + (r + 3) + ' ' + (r + 3) + ' 0 0 1 ' + (2 * r + 6) + ' 0V' + (y + r + 6) + 'z', col, 1.8);
+    if (kind === 'bun') return O(x, y - r - 2, r * 0.45, col, 1.8);
+    if (kind === 'pig') return O(x - r - 3, y - 2, r * 0.4, col, 1.8) + O(x + r + 3, y - 2, r * 0.4, col, 1.8);
+    return '';
+  }
+  function hairFront(x, y, r, kind, col) {
+    if (!kind || kind === 'none') return '';
+    if (kind === 'curly') return [-0.8, -0.4, 0, 0.4, 0.8].map(function (k) { return O(x + k * r, y - r * 0.8 + Math.abs(k) * r * 0.35, r * 0.32, col, 1.6); }).join('');
+    return P('M' + (x - r - 0.5) + ' ' + (y - 1) + 'a' + (r + 0.5) + ' ' + (r + 0.5) + ' 0 0 1 ' + (2 * r + 1) + ' 0c-' + r * 0.5 + '-' + r * 0.35 + '-' + r * 1.2 + '-' + r * 0.45 + '-' + r * 1.6 + '-' + r * 0.2 + 'c-' + r * 0.2 + ' ' + r * 0.15 + '-' + r * 0.35 + ' ' + r * 0.3 + '-' + r * 0.4 + ' ' + r * 0.2 + 'z', col, 1.8);
+  }
+  /* A person: blank-head figure with hair and coloured clothes. o = {r, body, a, g, hair, hc, top, skirt, legs} */
+  function person(x, y, o) {
+    o = o || {}; var r = o.r || 10, len = o.body || 24, top = y + r - 1, out = hairBack(x, y, r, o.hair, o.hc || C.brown);
+    out += fig(x, y, o.a || [[-10, 18], [10, 18]], o.g === null ? null : (o.g || [[-3, 22], [3, 22]]), { r: r, body: len });
+    if (o.top) out += P('M' + (x - 9) + ' ' + (top + 8) + 'a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8v' + (len * 0.45) + 'H' + (x - 9) + 'z', o.top, 1.8);
+    if (o.skirt) out += P('M' + (x - 9) + ' ' + (top + len * 0.5) + 'h18l5 ' + (len * 0.55) + 'H' + (x - 14) + 'z', o.skirt, 1.8);
+    return out + head(x, y, r) + hairFront(x, y, r, o.hair, o.hc || C.brown);
+  }
+  function big(svg, k, cx, cy) { cx = cx || 60; cy = cy || 60; return '<g transform="translate(' + cx + ' ' + cy + ') scale(' + k + ') translate(-' + cx + ' -' + cy + ')">' + svg + '</g>'; }
+  function balloon(x, y, col) { return line('M' + x + ' ' + (y + 15) + 'q-4 12 2 24', 1.6) + E(x, y, 11, 14, col) + P('M' + (x - 3) + ' ' + (y + 16) + 'h6l-3-3z', col, 1.4) + '<ellipse cx="' + (x - 4) + '" cy="' + (y - 5) + '" rx="3" ry="4.5" fill="#fff" fill-opacity="0.6"/>'; }
+  function tree(x, y, s) { s = s || 1; return R(x - 4 * s, y, 8 * s, 30 * s, 2, C.brown) + O(x, y - 6 * s, 18 * s, C.green) + O(x - 10 * s, y + 2 * s, 11 * s, C.green) + O(x + 10 * s, y + 2 * s, 11 * s, C.green) + '<circle cx="' + x + '" cy="' + (y - 4 * s) + '" r="' + 14 * s + '" fill="' + C.green + '"/>'; }
+  function cup(x, y, col, fill) { return P('M' + x + ' ' + y + 'h30l-4 40h-22z', col || C.white) + (fill ? P('M' + (x + 2) + ' ' + (y + 12) + 'h26l-3 26h-20z', fill, 0) + P('M' + x + ' ' + y + 'h30l-4 40h-22z', 'none') : ''); }
+  function wheel(x, y, r) { return O(x, y, r, C.dark) + O(x, y, r * 0.4, C.grey, 1.6); }
+  function sun(x, y, r) { var o = ''; for (var i = 0; i < 8; i++) { var t = Math.PI / 4 * i; o += line('M' + (x + Math.cos(t) * (r + 4)).toFixed(1) + ' ' + (y + Math.sin(t) * (r + 4)).toFixed(1) + 'L' + (x + Math.cos(t) * (r + 10)).toFixed(1) + ' ' + (y + Math.sin(t) * (r + 10)).toFixed(1), 2.6, '#E0A92E'); } return o + O(x, y, r, C.yellow, 2); }
+  function tick(x, y, s, col) { return line('M' + (x - 12 * s) + ' ' + y + 'l' + 9 * s + ' ' + 10 * s + 'l' + 18 * s + '-' + 22 * s, 9 * s, K) + line('M' + (x - 12 * s) + ' ' + y + 'l' + 9 * s + ' ' + 10 * s + 'l' + 18 * s + '-' + 22 * s, 5 * s, col || C.green); }
+  function cross(x, y, s, col) { var d = 'M' + (x - 14 * s) + ' ' + (y - 14 * s) + 'l' + 28 * s + ' ' + 28 * s + 'M' + (x + 14 * s) + ' ' + (y - 14 * s) + 'l-' + 28 * s + ' ' + 28 * s; return line(d, 11 * s, K) + line(d, 6.5 * s, col || C.red); }
+
   window.ICONS = {
     get_up: R(60, 10, 46, 34, 2, C.sky) + O(80, 26, 8, C.yellow, 1.8) + L('83,10 83,44', 1.8) + L('60,27 106,27', 1.8) + R(60, 10, 46, 34, 2, 'none') +
       P('M54 16l-6-4M54 30h-7M56 42l-5 4', 'none', 2) +
@@ -145,6 +184,235 @@
       P('M48 32h24c-2 8-8 14-12 20-4-6-10-12-12-20z', C.tan, 1.6) + L('60,56 60,84', 2) + P('M46 98c4-9 9-13 14-14 5 1 10 5 14 14z', C.tan, 1.6),
     change: R(8, 20, 44, 36, 4, C.white) + O(22, 34, 6, C.yellow, 1.6) + P('M12 52l12-8 8 4 16-10v14z', C.green, 1.6) + R(68, 64, 44, 36, 4, C.white) + R(80, 74, 20, 18, 3, C.red, 1.6) +
       P('M66 32c18 0 28 8 30 24', 'none', 3.4) + P('M90 50l6 8 6-8', 'none', 3.4) + P('M54 88c-18 0-28-8-30-24', 'none', 3.4) + P('M30 70l-6-8-6 8', 'none', 3.4),
+
+
+    /* ---- Morning and self care ---- */
+    wake_up: R(6, 48, 10, 58, 3, C.brown) + R(104, 70, 10, 36, 3, C.brown) + R(16, 82, 88, 14, 3, C.white) + L('22,96 22,108', 3) + L('98,96 98,108', 3) +
+      fig(42, 42, [[-10, -10, -16, -24], [10, -10, 16, -24]], null, { r: 11, body: 22 }) + P('M24 70h80v14H22z', C.yellow) + P('M24 70q40-8 80 0', 'none', 1.8) + sun(94, 24, 10),
+    coat: P('M48 14h24l20 10 10 60-14 4-4-40v54H36V48l-4 40-14-4 10-60z', C.blue) + P('M48 14c0 10 4 16 12 16s12-6 12-16', C.blue) + L('60,30 60,102', 1.8) +
+      O(66, 44, 2.4, C.yellow, 1.4) + O(66, 60, 2.4, C.yellow, 1.4) + O(66, 76, 2.4, C.yellow, 1.4) + R(40, 70, 14, 12, 3, '#3B7CC0', 1.6) + shadow(60, 108, 30),
+    shower: P('M18 108V20a10 10 0 0 1 10-10h40', 'none', 4) + P('M64 4h20l6 14H58z', C.grey) +
+      '<path d="M62 24l-6 16M70 24l-2 18M78 24l2 18M86 24l6 16" stroke="' + C.blue + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 5"/>' +
+      fig(74, 62, [[-12, -14, -8, -26], [12, -14, 8, -26]], [[-4, 30], [4, 30]], { r: 12, body: 26 }) + bubble(52, 74, 5) + bubble(96, 70, 4) + bubble(92, 86, 3) + P('M30 108h88', 'none', 2),
+    wash_face: head(60, 56, 32) + '<path d="M60 20v10M44 26l3 8M76 26l-3 8" stroke="' + C.blue + '" stroke-width="3" stroke-linecap="round"/>' +
+      '<g transform="rotate(20 30 74)">' + R(18, 56, 22, 34, 10, C.white) + '</g><g transform="rotate(-20 90 74)">' + R(80, 56, 22, 34, 10, C.white) + '</g>' +
+      bubble(42, 92, 5) + bubble(76, 96, 6) + bubble(60, 100, 4) + P('M92 100c0 6-3 9-6 9s-6-3-6-9c0-4 6-10 6-10s6 6 6 10z', C.sky, 1.6),
+    medicine: R(24, 22, 20, 10, 2, C.white) + P('M22 32h24v8c8 4 10 10 10 16v40c0 6-4 10-10 10H22c-6 0-10-4-10-10V56c0-6 2-12 10-16z', '#B5523F') +
+      R(14, 60, 40, 26, 3, C.white, 1.8) + P('M31 64h6v7h7v6h-7v7h-6v-7h-7v-6h7z', C.red, 1.4) +
+      E(86, 82, 14, 8, C.white) + E(86, 81, 9, 4, '#E58878', 1.4) + L('72,84 104,40', 3.4) + L('96,52 110,32', 6) + shadow(40, 108, 26) + shadow(86, 94, 16),
+    blow_nose: P('M16 58h88v42c0 4-2 6-6 6H22c-4 0-6-2-6-6z', C.teal) + P('M16 58l8-14h72l8 14', C.teal) + E(60, 58, 16, 4, '#2F8C84', 1.6) +
+      P('M46 58c-4-14 2-30 16-40 6 10 10 20 6 30 6-4 10-2 14 2-6 2-12 6-14 8z', C.white) + L('30,76 90,76', 1.4) + shadow(60, 110, 44),
+    sun_cream: '<g transform="rotate(-18 56 66)">' + R(36, 28, 40, 70, 8, C.orange) + R(48, 14, 16, 16, 3, C.white) + R(44, 98, 24, 8, 2, C.white) + sun(56, 60, 9) + '</g>' + sun(96, 24, 8) + bubble(92, 84, 4) + bubble(100, 96, 3),
+    haircut: '<g transform="rotate(-30 50 58)">' + O(34, 86, 10, C.white, 3) + O(56, 86, 10, C.white, 3) + P('M38 78L58 20l4 2-14 58zM52 78L40 20l-4 2 8 58z', C.grey, 2) + O(47, 62, 2.4, K, 0) + '</g>' +
+      '<g transform="rotate(20 88 62)">' + R(80, 16, 14, 92, 3, C.purple) + [22, 30, 38, 46, 54, 62, 70, 78, 86, 94, 102].map(function (y) { return L('94,' + y + ' 104,' + y, 2.2); }).join('') + '</g>',
+    potty: P('M22 56h76l-6 36c-2 8-8 12-16 12H44c-8 0-14-4-16-12z', C.sky) + E(60, 56, 38, 8, C.white) + E(60, 56, 28, 5, C.light, 1.6) + P('M94 50c10-4 16 2 14 8l-12 4', C.sky) + shadow(60, 108, 34),
+
+    /* ---- Food ---- */
+    lunch: O(46, 68, 36, C.white) + O(46, 68, 27, C.light, 1.6) + P('M24 74l18-28 16 34z', C.cream, 2) + P('M24 74l34 6-3 5-33-6z', C.green, 1.6) + P('M24 74l18-28', 'none', 3) +
+      P('M92 44c-8-6-20-4-20 8 0 10 6 16 12 16 2 0 3-1 4-1s2 1 4 1c6 0 12-6 12-16 0-12-12-14-20-8z', C.red) + line('M92 44q0-6 4-8', 2.4) + P('M94 40q8-6 12 0-8 4-12 0z', C.green, 1.6) + cup(78, 74, C.sky).replace('h30l-4 40h-22z', 'h22l-3 30h-16z') + shadow(46, 106, 34),
+    drink: cup(42, 38, C.white, C.orange) + line('M66 46l12-34h10', 4, C.red) + shadow(57, 82, 18).replace('cy="82"', 'cy="82"') + E(57, 80, 14, 3, '#000', 0).replace('fill="#000"', 'fill="#000" fill-opacity="0.07"'),
+    water: cup(44, 30, C.white, C.sky) + P('M52 50c0 4 2 6 4 6', 'none', 1.6) + P('M96 30c0 10-6 14-12 14s-12-4-12-14c0-8 12-22 12-22s12 14 12 22z', C.sky) + O(80, 30, 3, C.white, 0) + shadow(59, 74, 18),
+    milk: P('M24 34l8-14h28l8 14v66H24z', C.white) + P('M24 34h44v18H24z', C.blue, 2) + P('M32 20l8-12h12l8 12', C.blue) + P('M36 70c0-6 4-10 10-10s10 4 10 10-4 10-10 10-10-4-10-10z', C.light, 1.6) +
+      cup(76, 54, C.white).replace('h30l-4 40h-22z', 'h26l-4 46h-18z') + shadow(46, 104, 26) + shadow(89, 104, 14),
+    fruit: P('M20 40c6 32 30 52 70 52 2-6-2-8-6-8-30-2-50-18-56-46z', C.yellow) + R(16, 34, 8, 8, 2, C.brown, 1.8) +
+      O(44, 74, 20, C.orange) + O(40, 68, 2, '#fff', 0) + L('44,54 46,50', 2.4) +
+      P('M84 56c-10-8-26-6-26 10 0 14 8 22 16 22 3 0 4-1 6-1s3 1 6 1c8 0 16-8 16-22 0-16-16-18-24-10z', C.red) + line('M84 56q0-8 5-10', 2.4) + P('M86 50q10-8 16 0-10 6-16 0z', C.green, 1.6) + shadow(60, 104, 46),
+    sandwich: P('M12 84L60 24l48 60z', C.cream, 2.6) + P('M18 84L60 32l42 52', 'none', 0) + P('M12 84h96v8H12z', C.green, 2) + P('M12 92h96v4c-4 4-10 2-14 0-6 4-12 0-16 0s-10 4-16 0-10 4-16 0-12 2-18 0-10 2-16 0z', C.red, 2) + P('M12 98h96l-48-60z', 'none', 0) + P('M12 96h96v8H12z', C.cream, 2.6) + shadow(60, 108, 48),
+    cooking: line('M44 22q-6 -8 0 -14M60 22q-6-8 0-14M76 22q-6-8 0-14', 2.6, C.grey) + R(18, 34, 84, 50, 10, C.grey) + R(10, 40, 12, 8, 3, C.dark) + R(98, 40, 12, 8, 3, C.dark) + E(60, 36, 42, 6, '#F7B96E') +
+      L('68,34 90,4', 4) + E(64, 40, 5, 3, C.brown) + R(12, 88, 96, 16, 4, C.dark) + O(40, 96, 5, C.red, 1.6) + O(80, 96, 5, C.red, 1.6),
+    set_table: O(60, 66, 30, C.white) + O(60, 66, 21, C.light, 1.6) + L('16,40 16,100', 3) + L('11,40 11,56 21,56 21,40', 2) + P('M104 40c-8 6-8 24 0 30v30', 'none', 3) + cup(84, 6, C.sky).replace('h30l-4 40h-22z', 'h18l-3 22h-12z') + R(4, 32, 112, 76, 6, 'none', 0),
+    yoghurt: P('M30 44h60l-8 56H38z', C.white) + P('M30 44h60l-2 14H32z', C.pink, 2) + E(60, 44, 30, 6, C.light) + R(62, 6, 8, 48, 4, C.grey, 2).replace('rx="4"', 'rx="4" transform="rotate(20 66 30)"') + E(68, 66, 10, 6, C.pink, 1.4).replace('stroke', 'opacity="0" stroke') + O(48, 74, 5, C.red, 1.6) + O(70, 84, 4, C.red, 1.6) + shadow(60, 104, 26),
+    ice_cream: P('M42 54h36l-18 56z', '#E3B072') + line('M46 64l22 20M52 58l22 20M74 64L52 84M68 58L46 78', 1.6, '#B07A3E') + O(50, 44, 15, C.pink) + O(70, 44, 15, C.cream) + O(60, 28, 15, '#8C5A3C') + O(62, 14, 5, C.red, 1.8) + line('M62 9q2-6 6-6', 2),
+
+
+    /* ---- School ---- */
+    work_time: R(10, 64, 100, 10, 3, C.tan) + L('20,74 20,106', 3) + L('100,74 100,106', 3) + '<g transform="rotate(-6 50 50)">' + R(30, 30, 44, 34, 2, C.white) + '</g>' +
+      line('M38 42h24M38 50h28M38 58h18', 2, C.grey) + '<g transform="rotate(35 86 40)">' + R(82, 10, 9, 46, 2, C.yellow) + P('M82 56h9l-4.5 10z', C.tan, 1.8) + R(82, 6, 9, 6, 2, C.pink, 1.8) + '</g>',
+    playtime: fig(40, 24, [[-14, -6, -20, -18], [14, 6, 20, 12]], [[-10, 14, -20, 28], [8, 14, 14, 30]], { r: 11 }) + O(92, 30, 12, C.red) + P('M80 30q12-8 24 0M92 18v24', 'none', 1.8) + line('M68 34l8-4M70 44l8 0', 2.2, C.grey) + shadow(44, 108, 26),
+    pe: R(14, 92, 40, 12, 5, C.blue) + fig(62, 18, [[-16, -8, -24, -20], [16, -8, 24, -20]], [[-12, 18, -20, 36], [12, 18, 20, 36]], { r: 11 }) + P('M88 104l10-30 10 30z', C.orange) + L('92,92 104,92', 2) + O(22, 80, 10, C.yellow),
+    circle_time: E(60, 76, 50, 28, C.red) + E(60, 76, 34, 18, '#F07A62', 1.8) +
+      [[24, 56], [48, 46], [72, 46], [96, 56], [30, 88], [60, 96], [90, 88]].map(function (p, i) { return R(p[0] - 7, p[1] - 2, 14, 16, 6, C.white) + head(p[0], p[1] - 8, 7); }).join(''),
+    lunchbox: P('M40 34v-8a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v8', 'none', 3.6) + R(12, 34, 96, 66, 10, C.green) + R(12, 34, 96, 20, 10, '#8FD196') + R(12, 44, 96, 10, 0, '#8FD196', 0) + L('12,54 108,54', 2.3) + R(52, 48, 16, 12, 3, C.yellow, 1.8) + shadow(60, 106, 46),
+    register: R(22, 12, 76, 96, 6, C.brown) + R(30, 22, 60, 80, 2, C.white) + R(46, 6, 28, 14, 4, C.grey) +
+      [36, 54, 72, 90].map(function (y) { return R(36, y - 6, 10, 10, 2, C.white, 1.6) + line('M52 ' + y + 'h30', 2.2, C.grey); }).join('') + tick(41, y = 30, 0.35) + tick(41, 48, 0.35) + tick(41, 66, 0.35),
+    assembly: R(34, 8, 52, 26, 3, C.sky) + fig(60, 40, [[-12, 14], [12, 14]], null, { r: 7, body: 14 }) +
+      [[18, 80], [42, 80], [66, 80], [90, 80], [30, 102], [54, 102], [78, 102], [102, 102]].map(function (p) { return R(p[0] - 8, p[1] - 2, 16, 14, 6, C.white) + head(p[0], p[1] - 8, 7); }).join(''),
+    arts_crafts: R(8, 16, 64, 50, 2, C.sky) + P('M8 66l20-24 14 12 12-10 18 22z', C.green, 2) + O(56, 30, 7, C.yellow, 1.8) +
+      '<g transform="rotate(30 86 70)">' + O(78, 96, 8, C.red, 3) + O(96, 96, 8, C.red, 3) + P('M80 88l14-40 3 1-10 39zM94 88L84 48l-3 1 6 39z', C.grey, 2) + '</g>' +
+      R(16, 76, 16, 32, 3, C.purple) + R(18, 70, 12, 8, 2, C.white) + O(48, 94, 10, C.orange) + O(48, 94, 4, C.white, 1.4),
+    computer: R(16, 12, 88, 60, 6, C.dark) + R(22, 18, 76, 46, 2, C.sky) + O(42, 36, 7, C.yellow, 1.8) + P('M22 64l20-16 14 10 14-8 28 14z', C.green, 1.8) + R(52, 72, 16, 10, 0, C.grey) + R(36, 82, 48, 6, 2, C.grey) +
+      R(12, 94, 76, 14, 3, C.light) + [18, 28, 38, 48, 58, 68, 78].map(function (x) { return R(x, 98, 6, 5, 1, C.white, 1.2); }).join('') + E(102, 100, 7, 9, C.light),
+    group_work: R(18, 60, 84, 14, 5, C.tan) + L('30,74 30,104', 3) + L('90,74 90,104', 3) +
+      fig(24, 34, [[8, 18], [14, 20]], null, { r: 9, body: 20 }) + fig(60, 28, [[-10, 24], [10, 24]], null, { r: 9, body: 20 }) + fig(96, 34, [[-14, 20], [-8, 18]], null, { r: 9, body: 20 }) +
+      R(46, 54, 14, 10, 1, C.white, 1.6) + R(64, 56, 12, 9, 1, C.yellow, 1.6),
+    uniform: P('M44 14h32l22 12 10 44-14 4-6-28v58H32V46l-6 28-14-4 10-44z', '#2E5E9E') + P('M48 14l12 16 12-16', C.white, 2) + R(64, 40, 12, 14, 3, C.yellow, 1.8) + L('32,92 88,92', 1.8) + shadow(60, 108, 30),
+    home_time: P('M50 46L80 24l30 22v56H50z', C.tan) + P('M44 50L80 22l36 28', 'none', 3) + R(72, 74, 16, 28, 2, C.teal) + window_(58, 54, 14, 12) + window_(90, 54, 14, 12) +
+      P('M8 76h26v-10l16 16-16 16v-10H8z', C.green) + shadow(80, 106, 32),
+
+    /* ---- Support ---- */
+    finished: O(60, 60, 46, C.green) + O(60, 60, 46, 'none') + line('M36 60l16 18 32-36', 10, '#fff'),
+    help: fig(60, 34, [[-14, 22], [10, -14, 14, -30]], [[-4, 30], [4, 30]], { r: 12, body: 30 }) + R(64, 0, 0, 0, 0, 'none', 0) + P('M68 6c-4 0-6 3-6 6v4h12v-4c0-3-2-6-6-6z', C.white, 0) + shadow(60, 110, 20) + star(94, 22, 8, C.yellow, 1.8),
+    stop: P('M42 10h36l26 26v36l-26 26H42L16 72V36z', C.red) + P('M42 10h36l26 26v36l-26 26H42L16 72V36z', 'none', 2.6) +
+      '<g transform="translate(0 4)">' + R(44, 30, 8, 30, 4, C.white) + R(52, 24, 8, 34, 4, C.white) + R(60, 26, 8, 32, 4, C.white) + R(68, 32, 8, 28, 4, C.white) + R(44, 50, 32, 30, 10, C.white) + '</g>' + shadow(60, 110, 26),
+    yes: O(60, 60, 46, C.white) + tick(64, 64, 2.1),
+    no: O(60, 60, 46, C.white) + cross(60, 60, 1.6),
+    quiet: head(60, 54, 38) + E(60, 72, 14, 5, '#E58878', 1.8) + R(56, 58, 8, 36, 4, C.white) + E(60, 100, 13, 10, C.white) + '<text x="88" y="30" font-family="Andika, sans-serif" font-weight="700" font-size="20" fill="' + K + '">sh</text>',
+    ear_defenders: head(60, 64, 34) + P('M24 60a36 36 0 0 1 72 0', 'none', 6) + P('M24 60a36 36 0 0 1 72 0', 'none', 0) +
+      '<path d="M24 60a36 36 0 0 1 72 0" fill="none" stroke="' + C.red + '" stroke-width="3"/>' + R(14, 50, 20, 32, 9, C.red) + R(86, 50, 20, 32, 9, C.red) + R(18, 56, 12, 20, 5, '#F07A62', 1.6) + R(90, 56, 12, 20, 5, '#F07A62', 1.6),
+    deep_breaths: head(48, 60, 36) + O(62, 72, 5, C.dark, 1.6) + '<path d="M90 52c8 0 12 4 18 0M92 66c10 0 14 4 22 0M90 80c8 0 12 4 18 0" fill="none" stroke="' + C.blue + '" stroke-width="3.4" stroke-linecap="round"/>' + line('M36 54q6-4 10 0M54 54q6-4 10 0', 2.6),
+    sit_down: R(52, 56, 40, 8, 2, C.brown) + L('56,64 56,104', 3) + L('88,64 88,104', 3) + L('88,56 88,14', 3) + R(84, 16, 8, 30, 2, C.brown) +
+      fig(64, 18, [[-6, 14, 4, 26], [10, 22]], [[-14, 2, -16, 26], [-8, 2, -10, 26]], { r: 11, body: 28 }) + shadow(70, 108, 30),
+    look: P('M8 60c20-28 84-28 104 0-20 28-84 28-104 0z', C.white) + O(60, 60, 20, C.blue) + O(60, 60, 9, C.dark, 0) + O(54, 54, 4, '#fff', 0) + P('M8 60c20-28 84-28 104 0', 'none', 3.4) + line('M30 30l-6-8M60 22v-10M90 30l6-8', 3),
+    listen: P('M70 20c-24 0-38 16-38 36 0 14 8 20 12 28 4 10 2 20 14 24 10 2 16-6 16-14', C.white, 3) + P('M58 44c0-8 6-12 12-12s12 4 12 12-8 10-8 18', 'none', 2.6) +
+      '<path d="M94 40q8 20 0 40M104 30q14 30 0 60" fill="none" stroke="' + C.blue + '" stroke-width="3.2" stroke-linecap="round"/>',
+    more: R(14, 40, 40, 40, 6, C.white) + O(34, 60, 10, C.orange) + R(66, 26, 40, 40, 6, C.white) + R(70, 54, 40, 40, 6, C.white) + O(86, 46, 10, C.orange) + O(90, 74, 10, C.orange) + O(76, 82, 2, K, 0).replace('fill="#3F3F3F"', 'opacity="0"') + P('M48 96h24M60 84v24', 'none', 5),
+    choose: R(8, 22, 44, 52, 6, C.white) + O(30, 46, 12, C.red) + R(68, 22, 44, 52, 6, C.white) + R(78, 34, 24, 24, 4, C.blue) +
+      P('M54 118V94c0-4 6-4 6 0V80c0-5 8-5 8 0v-2c0-5 8-5 8 0v2c0-5 8-5 8 0v18c0 8-6 14-12 20z', C.white).replace('M54 118', 'M58 118') + '<text x="52" y="16" font-family="Andika, sans-serif" font-weight="700" font-size="18" fill="' + K + '">?</text>',
+    quiet_space: P('M6 104L60 14l54 90z', C.teal) + P('M60 14L36 104h48z', '#7FD0C6') + P('M60 14L44 104h32z', '#2F8C84', 1.8) + R(48, 80, 24, 24, 0, C.light, 0) + P('M60 14l-14 90h28z', 'none', 1.8) + O(60, 90, 8, C.yellow, 1.6) + star(26, 20, 6, C.yellow, 1.6) + shadow(60, 108, 54),
+    sensory_break: E(50, 86, 42, 22, C.purple) + E(50, 74, 30, 14, '#B7A2E6') + line('M24 80q26 14 52 0', 1.8, '#7A5FBF') + '<g transform="rotate(20 96 36)">' + O(96, 36, 7, C.yellow, 1.8) + O(96, 18, 8, C.red) + O(112, 44, 8, C.blue) + O(80, 44, 8, C.green) + '</g>' + shadow(50, 108, 40),
+    line_up: [[22, 'C.red'], [46, 'C.blue'], [70, 'C.green'], [94, 'C.orange']].map(function (p) { return fig(p[0], 34, [[-8, 22], [8, 22]], [[-3, 30], [3, 30]], { r: 9, body: 28 }); }).join('') + line('M10 108h100', 2),
+    share: fig(24, 30, [[10, 14, 26, 18], [6, 22]], [[-3, 34], [3, 34]], { r: 11, body: 30 }) + fig(96, 30, [[-10, 14, -26, 18], [-6, 22]], [[-3, 34], [3, 34]], { r: 11, body: 30 }) + R(48, 44, 24, 24, 4, C.red) + P('M60 44v24M48 56h24', 'none', 2) + P('M54 44c-4-8 2-12 6 0 4-12 10-8 6 0', C.yellow, 1.6) + shadow(60, 110, 50),
+
+
+    /* ---- Play ---- */
+    blocks: R(20, 76, 28, 28, 3, C.red) + R(48, 76, 28, 28, 3, C.blue) + R(76, 76, 28, 28, 3, C.green) + R(34, 48, 28, 28, 3, C.yellow) + R(62, 48, 28, 28, 3, C.purple) + R(48, 20, 28, 28, 3, C.orange) +
+      '<text x="62" y="41" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="18" fill="#fff">A</text><text x="34" y="97" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="18" fill="#fff">B</text><text x="90" y="97" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="18" fill="#fff">C</text>' + shadow(62, 106, 46),
+    painting: L('30,104 46,14', 3.4) + L('90,104 74,14', 3.4) + L('60,14 60,104', 3) + R(26, 18, 68, 56, 2, C.white) + P('M30 66c10-16 20-20 30-10s20 4 30-12', 'none', 4).replace('stroke="#3F3F3F"', 'stroke="' + C.blue + '"') + O(44, 36, 8, C.yellow, 0) + P('M62 30c6 0 10 6 8 12', 'none', 4).replace('stroke="#3F3F3F"', 'stroke="' + C.red + '"') + R(26, 18, 68, 56, 2, 'none') + R(20, 74, 80, 6, 2, C.brown) +
+      '<g transform="rotate(-40 100 96)">' + R(97, 72, 6, 34, 2, C.brown, 1.6) + P('M96 72h8l-4-10z', C.red, 1.6) + '</g>',
+    playdough: E(36, 84, 26, 14, C.pink) + E(36, 80, 20, 8, '#F7C3CF', 0) + '<g transform="rotate(-20 72 56)">' + R(40, 50, 64, 16, 8, C.tan) + R(28, 54, 14, 8, 4, C.brown) + R(102, 54, 14, 8, 4, C.brown) + '</g>' + star(88, 92, 12, C.green, 2) + O(66, 104, 6, C.blue) + shadow(36, 100, 26),
+    puzzle: P('M14 20h40v12c-6-4-14-2-14 6s8 10 14 6v14H40c4-6 2-14-6-14s-10 8-6 14H14z', C.red) + P('M60 20h44v38H90c4 6 2 14-6 14s-10-8-6-14H60V44c6 4 14 2 14-6s-8-10-14-6z', C.blue) +
+      P('M14 64h14c-4 6-2 14 6 14s10-8 6-14h14v40H14z', C.yellow) + '<g transform="translate(8 8)">' + P('M60 64h18c-4 6-2 14 6 14s10-8 6-14h14v40H60V88c6 4 14 2 14-6s-8-10-14-6z', C.green) + '</g>',
+    garden: P('M4 92c30-8 82-8 112 0v20H4z', C.green) + line('M40 92V50', 3, C.dgreen) + P('M40 72c-10-2-14-8-14-14 8 0 14 6 14 14z', C.green, 1.8) +
+      [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="40" cy="34" rx="7" ry="11" transform="rotate(' + a + ' 40 46)" fill="' + C.pink + '" stroke="' + K + '" stroke-width="1.8"/>'; }).join('') + O(40, 46, 7, C.yellow, 1.8) +
+      P('M70 64h30l-4 28H74z', C.blue) + P('M100 70l14-14', 'none', 4) + P('M70 70c-8-6-10-14-6-20', 'none', 3) + '<path d="M114 60l4 8M110 58l2 10" stroke="' + C.blue + '" stroke-width="2.4" stroke-linecap="round"/>',
+    trampoline: E(60, 88, 50, 12, C.dark) + E(60, 86, 42, 8, '#555', 0) + L('16,92 20,108', 3) + L('104,92 100,108', 3) + L('60,100 60,110', 3) +
+      fig(60, 16, [[-14, -6, -22, -16], [14, -6, 22, -16]], [[-6, 14, -10, 26], [6, 14, 10, 26]], { r: 11 }) + line('M38 64q-6 4-4 10M82 64q6 4 4 10', 2.4, C.grey),
+    bike: wheel(28, 82, 20) + wheel(92, 82, 20) + P('M28 82l22-30h34l8 30M50 52l12 30 22-30M62 82h-0', 'none', 3.6).replace('stroke="#3F3F3F"', 'stroke="' + C.red + '"') + line('M28 82l22-30h34l8 30M50 52l12 30 22-30', 1.4) +
+      R(40, 42, 18, 6, 3, C.dark) + line('M84 52l-6-14h12', 3) + O(62, 82, 4, C.grey, 1.6),
+    scooter: wheel(24, 96, 10) + wheel(98, 96, 10) + R(22, 82, 72, 8, 4, C.blue) + line('M94 86L78 18', 4.4) + line('M66 18h24', 5) + shadow(60, 108, 46),
+    ball: O(60, 58, 44, C.red) + P('M16 58q44-30 88 0M60 14q-22 44 0 88', 'none', 2.6) + P('M30 26q30 30 60 0', 'none', 0) + '<ellipse cx="42" cy="38" rx="9" ry="6" fill="#fff" fill-opacity="0.5" transform="rotate(-30 42 38)"/>' + O(60, 58, 44, 'none') + shadow(60, 108, 34),
+    dancing: fig(52, 22, [[-16, -6, -22, -20], [16, 4, 26, 12]], [[-14, 14, -12, 30], [6, 18, 16, 28]], { r: 11 }) + E(92, 30, 6, 4.5, C.dark) + L('97,30 97,8', 2.6) + P('M97 8c6 2 9 6 9 12', 'none', 2.6) + E(18, 70, 6, 4.5, C.dark) + L('23,70 23,48', 2.6) + star(100, 70, 6, C.yellow, 1.6) + shadow(54, 110, 24),
+    outside: R(0, 0, 120, 120, 0, C.sky, 0) + sun(96, 24, 12) + P('M0 88c30-10 90-10 120 0v32H0z', C.green) + tree(34, 62, 1.1) + O(20, 30, 0, 'none', 0) + P('M54 30c0-6 8-8 12-4 2-6 12-6 14 2 6 0 8 8 2 10H56c-6 0-6-8-2-8z', C.white, 1.8),
+    swing: L('14,8 106,8', 4) + L('40,8 50,70', 2) + L('80,8 74,72', 2) + R(42, 68, 40, 7, 3, C.red) +
+      fig(62, 30, [[-12, 4, -10, -14], [12, 2, 12, -14]], [[8, 8, 30, 18], [14, 4, 36, 12]], { r: 11, body: 24 }) + line('M8 60q-6 10 0 20M18 56q-6 14 0 28', 2.4, C.grey) + shadow(60, 110, 30),
+    slide: L('84,40 84,108', 3.4) + L('104,40 104,108', 3.4) + [56, 70, 84, 98].map(function (y) { return L('84,' + y + ' 104,' + y, 2.4); }).join('') + R(80, 30, 28, 10, 3, C.blue) +
+      P('M80 34C56 40 40 90 10 100l2 8c36-8 50-58 70-64z', C.red) + fig(58, 34, [[-14, 6], [12, 2]], [[-18, 16], [-14, 22]], { r: 10, body: 20 }).replace(/x="49"/, 'x="49"') + shadow(56, 112, 50),
+    sandpit: P('M6 74l14-20h80l14 20v26H6z', C.brown) + P('M14 74l10-12h72l10 12z', '#F1D79B', 1.8) + P('M6 74h108', 'none', 2) + P('M40 50h30l-4 28H44z', C.red) + P('M70 54c8 0 10 8 2 10', 'none', 3) + E(55, 50, 15, 3, '#C94A3D', 1.6) + '<g transform="rotate(30 90 40)">' + R(88, 16, 5, 34, 2, C.blue, 1.8) + P('M84 50h14l-2 14h-10z', C.blue) + '</g>',
+    bubbles: R(18, 82, 16, 26, 4, C.blue) + line('M30 82L58 54', 3) + O(66, 46, 11, 'none', 3) + bubble(84, 26, 12) + bubble(102, 54, 9) + bubble(60, 18, 7) + bubble(98, 92, 6) + bubble(44, 32, 5),
+    cars: big(P('M10 76l8-18c2-4 6-6 10-6h14l12-16h30c4 0 8 2 10 6l10 16h6c6 0 10 4 10 10v8H10z', C.red) + P('M52 40h12v14H42z', C.sky) + P('M70 40h12l10 14H70z', C.sky) + wheel(34, 86, 11) + wheel(88, 86, 11) + shadow(60, 100, 50), 0.9),
+    train_set: R(52, 40, 46, 44, 4, C.blue) + R(58, 48, 18, 16, 2, C.sky) + R(10, 56, 46, 28, 4, C.red) + R(16, 38, 12, 18, 2, C.dark) + P('M12 38h20l-4-8H16z', C.dark) + R(98, 62, 14, 22, 3, C.yellow) + R(48, 30, 54, 10, 3, C.red) +
+      wheel(24, 90, 9) + wheel(48, 90, 9) + wheel(70, 90, 9) + wheel(94, 90, 9) + line('M4 104h112', 3) + O(26, 22, 5, C.white, 1.4) + O(36, 14, 6, C.white, 1.4),
+    sing: head(44, 62, 34) + E(54, 76, 7, 9, C.dark, 1.6) + line('M30 52q6-4 10 0M50 52q6-4 10 0', 2.6) + E(94, 40, 6, 4.5, C.dark) + L('99,40 99,18', 2.6) + P('M99 18c6 2 9 6 9 12', 'none', 2.6) + E(96, 82, 6, 4.5, C.dark) + L('101,82 101,60', 2.6),
+
+    /* ---- Places ---- */
+    bus: R(6, 24, 108, 66, 10, C.red) + [14, 38, 62].map(function (x) { return R(x, 34, 20, 22, 3, C.sky); }).join('') + R(88, 34, 18, 46, 3, C.sky) + L('6,66 88,66', 2) + wheel(30, 92, 11) + wheel(90, 92, 11) + R(100, 80, 10, 6, 2, C.yellow, 1.4) + shadow(60, 106, 52),
+    train: P('M14 30c0-10 8-16 18-16h56c10 0 18 6 18 16v54H14z', C.blue) + R(24, 28, 30, 24, 4, C.sky) + R(66, 28, 30, 24, 4, C.sky) + R(14, 64, 92, 10, 0, C.yellow) + O(30, 84, 5, C.yellow, 1.8) + O(90, 84, 5, C.yellow, 1.8) +
+      line('M30 92l-10 16M90 92l10 16', 3) + line('M10 108h100M22 100h76', 2.4),
+    dentist: P('M40 16c-14 0-22 10-20 24 2 12 9 18 12 30 2 10 4 26 12 26 6 0 6-14 10-22 2-4 10-4 12 0 4 8 4 22 10 22 8 0 10-16 12-26 3-12 10-18 12-30 2-14-6-24-20-24-8 0-12 4-20 4s-12-4-20-4z', C.white, 2.8) +
+      '<path d="M36 30c-6 4-8 10-6 18" fill="none" stroke="' + SH + '" stroke-width="5" stroke-linecap="round"/>' + star(92, 20, 8, C.yellow, 1.8) + star(104, 44, 5, C.yellow, 1.6),
+    hospital: R(14, 30, 92, 74, 3, C.white) + R(44, 10, 32, 30, 3, C.white) + P('M55 14h10v8h8v10h-8v8H55v-8h-8V22h8z', C.red, 1.6) +
+      [24, 82].map(function (x) { return window_(x, 50, 16, 14) + window_(x, 76, 16, 14); }).join('') + R(48, 72, 24, 32, 2, C.sky) + L('60,72 60,104', 1.8) + shadow(60, 108, 52),
+    library: R(10, 22, 100, 84, 4, C.brown) + L('10,50 110,50', 3) + L('10,78 110,78', 3) +
+      [[16, 'red', 22], [24, 'blue', 24], [32, 'yellow', 20], [40, 'green', 24], [56, 'purple', 22], [64, 'orange', 24], [80, 'teal', 24], [88, 'red', 20]].map(function (b) { return R(b[0], 50 - b[2], 8, b[2], 1, C[b[1]], 1.6); }).join('') +
+      [[18, 'blue', 24], [26, 'orange', 22], [34, 'green', 24], [50, 'red', 20], [58, 'yellow', 24], [66, 'purple', 24], [82, 'teal', 22], [90, 'blue', 24]].map(function (b) { return R(b[0], 78 - b[2], 8, b[2], 1, C[b[1]], 1.6); }).join('') +
+      [[16, 'yellow', 22], [24, 'red', 24], [40, 'blue', 20], [48, 'green', 24], [72, 'orange', 22], [80, 'purple', 24], [88, 'teal', 22]].map(function (b) { return R(b[0], 106 - b[2], 8, b[2], 1, C[b[1]], 1.6); }).join(''),
+    cafe: P('M8 18h104l-6 18H14z', C.red) + line('M30 18l-4 18M52 18l-2 18M74 18l2 18M96 18l4 18', 1.8) + cup(26, 58, C.white).replace('h30l-4 40h-22z', 'h34l-4 34h-26z') + P('M60 64c10 0 12 14 0 16', 'none', 3) +
+      line('M36 52q-4-6 0-12M46 52q-4-6 0-12', 2.4, C.grey) + E(41, 94, 26, 5, C.white) + P('M76 96V78l32-10v28z', C.pink) + P('M76 78l32-10 2 6-32 10z', C.cream, 1.8) + O(96, 64, 4, C.red, 1.6) + shadow(70, 104, 46),
+    beach: R(0, 0, 120, 70, 0, C.sky, 0) + sun(26, 22, 10) + P('M0 60c20-6 40 6 60 0s40-6 60 0v20H0z', C.blue) + P('M0 78c40-10 80-10 120 0v42H0z', '#F1D79B') +
+      line('M90 104L74 34', 3) + P('M50 42c10-20 44-20 50-2-12-6-38-8-50 2z', C.red) + P('M24 90h18l-2 16H26z', C.yellow) + P('M24 90c2-6 16-6 18 0', 'none', 2),
+    farm: P('M20 106V50l30-26 30 26v56z', C.red) + P('M14 54l36-32 36 32', 'none', 3.4) + R(36, 72, 28, 34, 2, C.white) + line('M36 72l28 34M64 72l-28 34', 2) + window_(42, 44, 16, 14) +
+      R(84, 34, 24, 72, 10, C.grey) + P('M84 44a12 12 0 0 1 24 0', C.light) + line('M84 60h24M84 76h24', 1.6) + P('M0 106h120v14H0z', C.green, 0),
+    zoo: P('M46 104V64c0-6-2-14-6-22l-4-22c0-6 6-8 10-4l6 18c4 6 10 10 18 14 8 2 14 8 14 16v40H76V84H58v20z', C.yellow) + O(44, 20, 0, 'none', 0) +
+      [[52, 72], [66, 66], [74, 84], [56, 90], [50, 52], [44, 34]].map(function (p) { return O(p[0], p[1], 4, C.brown, 0); }).join('') + O(42, 18, 1.8, K, 0) + line('M38 12l-2-8M44 10l0-8', 2.4) + line('M88 82q12-2 14 8', 2.4) + line('M4 108h112', 2) + tree(102, 46, 0.7),
+    church: R(24, 50, 72, 56, 2, C.cream) + P('M18 54l42-26 42 26', 'none', 3) + P('M24 54l36-22 36 22', C.cream, 0) + R(50, 8, 20, 30, 0, C.cream) + P('M48 10h24l-12-10z', C.cream).replace('M48 10', 'M48 12') + line('M60 0v16M54 6h12', 2.6) +
+      P('M50 106V84a10 10 0 0 1 20 0v22z', C.brown) + P('M30 66a6 6 0 0 1 12 0v12H30zM78 66a6 6 0 0 1 12 0v12H78z', C.sky, 1.8) + shadow(60, 110, 46),
+    soft_play: R(8, 40, 104, 66, 6, C.blue) + R(14, 46, 92, 54, 3, '#7FB8EA', 1.8) +
+      [[24, 60, 'red'], [40, 54, 'yellow'], [56, 62, 'green'], [72, 54, 'orange'], [88, 60, 'purple'], [30, 76, 'green'], [48, 78, 'red'], [66, 76, 'yellow'], [84, 78, 'blue'], [38, 92, 'orange'], [58, 92, 'purple'], [78, 92, 'red'], [96, 92, 'yellow']].map(function (b) { return O(b[0], b[1], 8, C[b[2]], 1.6); }).join('') +
+      fig(58, 22, [[-16, -2, -22, -14], [16, -2, 22, -14]], null, { r: 10, body: 16 }),
+    grandparents: P('M14 52L60 20l46 32v50H14z', C.cream) + P('M8 56L60 18l52 38', 'none', 3) + R(50, 72, 20, 30, 2, C.green) + window_(24, 60, 18, 16) + window_(78, 60, 18, 16) +
+      P('M60 50c-6-6-14-2-12 4 1 4 8 8 12 12 4-4 11-8 12-12 2-6-6-10-12-4z', C.red, 1.8),
+    plane: P('M12 58c0-6 6-10 14-10h70c10 0 16 6 16 10s-6 10-16 10H26c-8 0-14-4-14-10z', C.white) + P('M50 52L36 16h14l26 36zM50 64L40 92h12l24-28z', C.blue) + P('M14 54L6 34h10l14 18z', C.blue) +
+      [36, 48, 60, 72, 84].map(function (x) { return O(x, 58, 3.4, C.sky, 1.6); }).join('') + P('M100 50c6 0 10 4 12 8h-12z', C.sky, 1.6),
+
+    /* ---- Bedtime ---- */
+    bed: R(6, 40, 12, 66, 3, C.brown) + R(102, 60, 12, 46, 3, C.brown) + R(18, 70, 84, 18, 3, C.white) + E(34, 64, 14, 8, C.white) + P('M50 62h52v26H44c0-14 2-22 6-26z', C.blue) + P('M50 62h52v6H50z', '#7DB3E8', 1.6) + L('22,88 22,106', 3) + L('98,88 98,106', 3) + star(86, 22, 7, C.yellow, 1.8) + P('M42 10a14 14 0 1 0 14 20a11 11 0 1 1-14-20z', C.yellow, 2),
+    lights_off: R(34, 8, 52, 80, 10, C.white) + R(46, 22, 28, 52, 6, C.light) + R(50, 26, 20, 22, 4, C.white) + R(50, 50, 20, 20, 4, C.grey) + line('M60 36v-4', 2.4) + shadow(60, 96, 30) + P('M98 76a12 12 0 1 0 12 18a9 9 0 1 1-12-18z', C.yellow, 2) + star(22, 96, 6, C.yellow, 1.6),
+    rest: R(8, 54, 104, 38, 12, C.teal) + R(18, 40, 84, 26, 10, '#7FD0C6') + R(4, 56, 20, 40, 8, C.teal) + R(96, 56, 20, 40, 8, C.teal) + R(14, 70, 92, 14, 4, '#5FC1B6', 1.8) + L('18,96 18,106', 3) + L('102,96 102,106', 3) + R(26, 46, 22, 18, 6, C.yellow, 1.8) + shadow(60, 108, 54),
+    night_light: P('M40 98h40l-6-12H46z', C.grey) + E(60, 62, 26, 28, C.cream) + '<ellipse cx="60" cy="62" rx="40" ry="42" fill="' + C.yellow + '" fill-opacity="0.25"/>' + E(60, 62, 26, 28, 'none') + P('M64 46a12 12 0 1 0 10 20a9 9 0 1 1-10-20z', C.yellow, 1.8) + star(18, 22, 6, C.yellow, 1.6) + star(100, 18, 5, C.yellow, 1.6),
+
+    /* ---- Special days ---- */
+    christmas: P('M60 10L84 46H72l20 28H78l22 26H20l22-26H28l20-28H36z', C.dgreen) + R(52, 100, 16, 14, 2, C.brown) + star(60, 12, 9, C.yellow, 2) +
+      [[50, 40, 'red'], [70, 58, 'blue'], [46, 66, 'yellow'], [76, 86, 'red'], [40, 90, 'purple'], [60, 80, 'orange']].map(function (b) { return O(b[0], b[1], 4.5, C[b[2]], 1.6); }).join(''),
+    birthday: R(18, 64, 84, 40, 8, C.pink) + P('M18 76c8 6 14 6 21 0s14 6 21 0 14 6 21 0 14 6 21 0', 'none', 2) + R(18, 64, 84, 12, 8, C.cream, 2) + E(60, 106, 50, 5, C.white) +
+      [36, 60, 84].map(function (x, i) { return R(x - 3, 40, 6, 24, 2, [C.blue, C.yellow, C.green][i], 1.6) + P('M' + x + ' 26c-5 6-4 12 0 12s5-6 0-12z', C.orange, 1.6); }).join(''),
+    party: balloon(28, 34, C.red) + balloon(58, 26, C.yellow) + balloon(90, 36, C.blue) + P('M30 112l12-36 16 32z', C.purple) + O(42, 74, 4, C.yellow, 1.6) + line('M66 96l26-6', 4, C.green) + P('M92 90l14-8 2 18z', C.green) +
+      '<g fill="' + C.pink + '"><rect x="12" y="76" width="5" height="5" transform="rotate(20 14 78)"/><rect x="104" y="72" width="5" height="5" transform="rotate(40 106 74)"/><rect x="76" y="62" width="5" height="5"/></g>',
+    presents: R(10, 54, 56, 50, 3, C.red) + R(32, 54, 12, 50, 0, C.yellow, 1.8) + R(6, 44, 64, 14, 3, C.red) + R(32, 44, 12, 14, 0, C.yellow, 1.8) + P('M38 44c-14-14-22-2-10 0zM38 44c14-14 22-2 10 0z', C.yellow, 2) +
+      R(70, 68, 40, 36, 3, C.blue) + R(85, 68, 10, 36, 0, C.green, 1.8) + R(66, 60, 48, 12, 3, C.blue) + R(85, 60, 10, 12, 0, C.green, 1.8) + shadow(60, 108, 52),
+    holiday: R(24, 36, 72, 62, 10, C.orange) + P('M46 36v-10a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v10', 'none', 3.6) + L('24,56 96,56', 2) + R(40, 66, 14, 10, 3, C.yellow, 1.6) + R(66, 72, 14, 12, 3, C.sky, 1.6) + wheel(36, 104, 5) + wheel(84, 104, 5) + sun(100, 16, 8),
+    visitors: R(10, 12, 50, 96, 2, C.brown) + R(14, 16, 42, 92, 0, C.light) + P('M14 16l26 8v88l-26-4z', C.teal) + O(34, 64, 2.6, C.yellow, 1.4) +
+      person(72, 34, { hair: 'long', hc: '#8A5A3C', top: C.purple, skirt: C.purple, body: 32, a: [[-14, -2, -18, -16], [10, 22]], g: [[-4, 30], [4, 30]] }) + person(100, 40, { hair: 'short', hc: '#5B4636', top: C.green, body: 30, a: [[-10, 20], [10, 20]], g: [[-4, 28], [4, 28]] }),
+    fireworks: R(0, 0, 120, 120, 0, '#2C3E6B', 0) + [[36, 40, 'yellow'], [84, 30, 'pink'], [76, 82, 'sky']].map(function (b) { var o = ''; for (var i = 0; i < 12; i++) { var t = Math.PI / 6 * i; o += line('M' + (b[0] + Math.cos(t) * 6).toFixed(1) + ' ' + (b[1] + Math.sin(t) * 6).toFixed(1) + 'L' + (b[0] + Math.cos(t) * 18).toFixed(1) + ' ' + (b[1] + Math.sin(t) * 18).toFixed(1), 3, C[b[2]]); } return o; }).join('') + star(26, 96, 4, C.yellow, 0) + star(104, 104, 4, C.white, 0),
+    easter: E(44, 66, 26, 34, C.yellow) + line('M20 58q12-8 24 0t24 0', 3, C.purple) + line('M20 78q12 8 24 0t24 0', 3, C.pink) + E(44, 66, 26, 34, 'none') +
+      E(88, 78, 20, 26, C.sky) + O(80, 70, 4, C.green, 1.6) + O(96, 82, 4, C.orange, 1.6) + O(84, 92, 3, C.purple, 1.4) + shadow(64, 106, 46),
+    snow: R(0, 0, 120, 120, 0, '#DCEAF6', 0) + O(60, 86, 26, C.white) + O(60, 46, 18, C.white) + R(46, 22, 28, 8, 2, C.dark) + R(52, 6, 16, 18, 2, C.dark) + dot(54, 44, 2.4) + dot(66, 44, 2.4) + P('M60 50l10 3-10 3z', C.orange, 1.4) +
+      line('M42 52q-6 4-4 12', 0) + R(48, 60, 24, 6, 3, C.red, 1.6) + dot(60, 80, 2.4) + dot(60, 92, 2.4) + line('M36 80l-20-14M84 80l20-14', 3, C.brown) + [[14, 20], [100, 30], [24, 50], [96, 60], [30, 104]].map(function (p) { return O(p[0], p[1], 3, C.white, 1.2); }).join(''),
+
+    /* ---- Feelings ---- */
+    happy: face(dot(46, 52) + dot(74, 52) + cheeks() + line('M40 70q20 22 40 0', 3.4)),
+    sad: face(dot(46, 54) + dot(74, 54) + line('M38 44l12-4M82 44l-12-4', 2.6) + line('M44 86q16-14 32 0', 3.4) + P('M80 62c0 6-3 9-6 9s-6-3-6-9c0-4 6-10 6-10s6 6 6 10z', C.sky, 1.6)),
+    angry: face(dot(46, 56) + dot(74, 56) + line('M36 40l16 8M84 40l-16 8', 3.4) + line('M46 84q14-10 28 0', 3.4) + '<circle cx="36" cy="72" r="7" fill="' + C.red + '" fill-opacity="0.35"/><circle cx="84" cy="72" r="7" fill="' + C.red + '" fill-opacity="0.35"/>'),
+    worried: face(dot(46, 56) + dot(74, 56) + line('M38 46l12-6M82 46l-12-6', 2.6) + line('M42 82q5-5 9 0t9 0t9 0t9 0', 3)),
+    scared: face(O(46, 54, 8, C.white, 2) + dot(46, 55, 3.4) + O(74, 54, 8, C.white, 2) + dot(74, 55, 3.4) + line('M36 40l12-4M84 40l-12-4', 2.6) + E(60, 82, 7, 9, C.dark, 2)),
+    tired: face(line('M40 56q6 5 12 0M68 56q6 5 12 0', 3) + E(60, 80, 6, 4, C.dark, 1.6) + '<text x="86" y="28" font-family="Andika, sans-serif" font-weight="700" font-size="18" fill="' + K + '">z</text><text x="100" y="16" font-family="Andika, sans-serif" font-weight="700" font-size="13" fill="' + K + '">z</text>'),
+    ill: face(dot(46, 54) + dot(74, 54) + line('M38 44l12-3M82 44l-12-3', 2.4) + line('M46 80h12', 3) + R(56, 74, 38, 9, 4, C.white, 2) + O(90, 78.5, 4, C.red, 1.6) + '<circle cx="36" cy="70" r="7" fill="' + C.green + '" fill-opacity="0.35"/><circle cx="84" cy="64" r="6" fill="' + C.green + '" fill-opacity="0.35"/>'),
+    hurt: face(dot(46, 56) + dot(74, 56) + line('M38 46l12-4M82 46l-12-4', 2.4) + line('M46 84q14-10 28 0', 3.2) + '<g transform="rotate(-30 78 32)">' + R(62, 26, 32, 13, 5, '#F3C9A3', 1.8) + R(73, 26, 10, 13, 0, '#E8B78C', 1.4) + '</g>'),
+    excited: face(dot(46, 50) + dot(74, 50) + cheeks() + P('M38 66h44c0 14-10 24-22 24S38 80 38 66z', C.red, 3) + P('M46 80c8-4 20-4 28 0-4 6-10 9-14 9s-10-3-14-9z', C.pink, 0)) + star(14, 22, 8, C.yellow, 1.8) + star(104, 24, 7, C.yellow, 1.8) + star(108, 96, 5, C.yellow, 1.6),
+    calm: face(line('M38 54q8-6 16 0M66 54q8-6 16 0', 3) + cheeks() + line('M48 76q12 8 24 0', 3)),
+    proud: face(line('M38 52q8-6 16 0M66 52q8-6 16 0', 3) + cheeks() + line('M42 70q18 18 36 0', 3.4)) + star(16, 18, 9, C.yellow, 1.8) + star(104, 18, 9, C.yellow, 1.8),
+    too_loud: face(line('M38 52l12 4M82 52l-12 4', 3) + line('M46 80q14-6 28 0', 3.2), 60, 64, 34) + line('M14 40q-8 24 0 48M6 30q-12 34 0 68M106 40q8 24 0 48M114 30q12 34 0 68', 3, C.red),
+
+    /* ---- People ---- */
+    mummy: big(person(46, 22, { hair: 'long', hc: '#8A5A3C', top: C.purple, skirt: C.purple, body: 34, a: [[-12, 22], [16, 26]], g: [[-4, 30], [4, 30]] }) + person(90, 58, { r: 8, hair: 'short', hc: '#C98B4E', top: C.yellow, body: 20, a: [[-14, 2], [8, 16]], g: [[-3, 20], [3, 20]] }) + shadow(58, 110, 46), 1.1, 60, 58),
+    daddy: big(person(46, 20, { hair: 'short', hc: '#5B4636', top: C.blue, body: 36, a: [[-12, 24], [16, 26]], g: [[-5, 32], [5, 32]] }) + person(90, 58, { r: 8, hair: 'short', hc: '#C98B4E', top: C.yellow, body: 20, a: [[-14, 2], [8, 16]], g: [[-3, 20], [3, 20]] }) + shadow(58, 110, 46), 1.1, 60, 58),
+    sister: big(person(60, 30, { r: 12, hair: 'pig', hc: '#B9783F', top: C.pink, skirt: C.pink, body: 30, a: [[-14, 20], [14, 20]], g: [[-4, 28], [4, 28]] }) + hairFront(60, 30, 12, 'short', '#B9783F') + shadow(60, 108, 22), 1.1, 60, 58),
+    brother: big(person(60, 30, { r: 12, hair: 'short', hc: '#6E4A2F', top: C.green, body: 30, a: [[-14, 20], [14, 20]], g: [[-4, 28], [4, 28]] }) + shadow(60, 108, 22), 1.1, 60, 58),
+    grandma: big(person(56, 22, { hair: 'bun', hc: '#C9C6C0', top: C.teal, skirt: C.teal, body: 36, a: [[-12, 24], [14, 16, 22, 30]], g: [[-4, 32], [4, 32]] }) + hairFront(56, 22, 10, 'short', '#C9C6C0') + line('M80 50v56', 3.4, C.brown) + line('M80 50q0-6 6-6', 3.4, C.brown) + shadow(60, 110, 34), 1.1, 60, 58),
+    grandad: big(person(56, 22, { hair: 'none', top: C.brown, body: 36, a: [[-12, 24], [14, 16, 22, 30]], g: [[-5, 32], [5, 32]] }) + P('M46 22a10 10 0 0 1 0-1c0 4 2 6 4 6M66 22c0 4-2 6-4 6', '#E6E3DD', 1.6) + line('M80 50v56', 3.4, C.brown) + line('M80 50q0-6 6-6', 3.4, C.brown) + shadow(60, 110, 34), 1.1, 60, 58),
+    baby: E(60, 80, 30, 30, C.sky) + P('M36 66c10 10 38 10 48 0l6 10c-16 14-44 14-60 0z', '#8FC6EC', 1.8) + head(60, 46, 20) + line('M58 26q4-6 8-2q2 4-3 5', 2.4) + O(60, 58, 5, C.yellow, 1.6) + R(56, 52, 8, 4, 2, C.orange, 1.4) + P('M44 96q16 8 32 0', 'none', 1.8) + shadow(60, 112, 30),
+    friends: person(30, 30, { hair: 'long', hc: '#3A2A20', top: C.orange, skirt: C.orange, body: 30, a: [[-10, 22], [16, 14]], g: [[-4, 28], [4, 28]] }) + person(60, 28, { hair: 'curly', hc: '#2E2A28', top: C.green, body: 32, a: [[-14, 14], [14, 14]], g: [[-4, 30], [4, 30]] }) + person(90, 30, { hair: 'short', hc: '#C98B4E', top: C.blue, body: 30, a: [[-16, 14], [10, 22]], g: [[-4, 28], [4, 28]] }) + shadow(60, 108, 50),
+    family: person(26, 22, { hair: 'short', hc: '#5B4636', top: C.blue, body: 34, a: [[-8, 24], [12, 24]], g: [[-4, 30], [4, 30]] }) + person(94, 22, { hair: 'long', hc: '#8A5A3C', top: C.purple, skirt: C.purple, body: 34, a: [[-12, 24], [8, 24]], g: [[-4, 30], [4, 30]] }) + person(50, 56, { r: 8, hair: 'short', hc: '#C98B4E', top: C.yellow, body: 20, a: [[-12, 8], [8, 14]], g: [[-3, 20], [3, 20]] }) + person(72, 58, { r: 8, hair: 'pig', hc: '#B9783F', top: C.pink, skirt: C.pink, body: 18, a: [[-8, 14], [12, 8]], g: [[-3, 20], [3, 20]] }) + shadow(60, 110, 52),
+    teacher: R(52, 8, 62, 44, 3, '#3E7A5B') + '<path d="M62 20h12M62 30h22M62 40h16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' + R(52, 8, 62, 44, 3, 'none') + person(32, 36, { hair: 'long', hc: '#B9783F', top: C.red, skirt: C.blue, body: 34, a: [[-10, 24], [12, -6, 22, -14]], g: [[-4, 30], [4, 30]] }) + shadow(36, 112, 22),
     star: star(60, 60, 50, C.yellow, 2.6)
   };
+
+  /* The picture list shown in the editor: [drawing, word, category]. */
+  window.PICTURES = [
+    ['wake_up', 'wake up', 'Morning'], ['get_up', 'get up', 'Morning'], ['dressed', 'get dressed', 'Morning'], ['shoes', 'shoes on', 'Morning'], ['coat', 'coat on', 'Morning'], ['bag', 'school bag', 'Morning'],
+    ['toilet', 'toilet', 'Self care'], ['potty', 'potty', 'Self care'], ['wash_hands', 'wash hands', 'Self care'], ['teeth', 'brush teeth', 'Self care'], ['hair', 'brush hair', 'Self care'], ['wash_face', 'wash face', 'Self care'],
+    ['shower', 'shower', 'Self care'], ['medicine', 'medicine', 'Self care'], ['blow_nose', 'blow nose', 'Self care'], ['sun_cream', 'sun cream', 'Self care'], ['haircut', 'haircut', 'Self care'],
+    ['breakfast', 'breakfast', 'Food'], ['lunch', 'lunch', 'Food'], ['dinner', 'dinner', 'Food'], ['snack', 'snack', 'Food'], ['drink', 'drink', 'Food'], ['water', 'water', 'Food'], ['milk', 'milk', 'Food'],
+    ['fruit', 'fruit', 'Food'], ['sandwich', 'sandwich', 'Food'], ['yoghurt', 'yoghurt', 'Food'], ['ice_cream', 'ice cream', 'Food'], ['cooking', 'cooking', 'Food'], ['set_table', 'set the table', 'Food'],
+    ['school', 'school', 'School'], ['teacher', 'teacher', 'School'], ['uniform', 'uniform', 'School'], ['lunchbox', 'lunchbox', 'School'], ['register', 'register', 'School'], ['circle_time', 'circle time', 'School'],
+    ['work_time', 'work time', 'School'], ['group_work', 'group work', 'School'], ['playtime', 'playtime', 'School'], ['pe', 'PE', 'School'], ['assembly', 'assembly', 'School'], ['arts_crafts', 'arts and crafts', 'School'],
+    ['computer', 'computer', 'School'], ['line_up', 'line up', 'School'], ['home_time', 'home time', 'School'],
+    ['play', 'play', 'Play'], ['toy', 'teddy', 'Play'], ['blocks', 'blocks', 'Play'], ['puzzle', 'puzzle', 'Play'], ['drawing', 'drawing', 'Play'], ['painting', 'painting', 'Play'], ['playdough', 'playdough', 'Play'],
+    ['reading', 'books', 'Play'], ['music', 'music', 'Play'], ['sing', 'singing', 'Play'], ['dancing', 'dancing', 'Play'], ['tv', 'TV', 'Play'], ['tablet', 'tablet', 'Play'], ['cars', 'cars', 'Play'], ['train_set', 'train set', 'Play'],
+    ['ball', 'ball', 'Play'], ['bubbles', 'bubbles', 'Play'], ['outside', 'play outside', 'Play'], ['garden', 'garden', 'Play'], ['trampoline', 'trampoline', 'Play'], ['swing', 'swing', 'Play'], ['slide', 'slide', 'Play'],
+    ['sandpit', 'sandpit', 'Play'], ['bike', 'bike', 'Play'], ['scooter', 'scooter', 'Play'], ['tidy', 'tidy up', 'Play'],
+    ['home', 'home', 'Places'], ['car', 'car', 'Places'], ['bus', 'bus', 'Places'], ['train', 'train', 'Places'], ['plane', 'plane', 'Places'], ['go_out', 'go out', 'Places'], ['walk', 'walk', 'Places'], ['park', 'park', 'Places'],
+    ['soft_play', 'soft play', 'Places'], ['swimming', 'swimming', 'Places'], ['shop', 'shopping', 'Places'], ['cafe', 'cafe', 'Places'], ['library', 'library', 'Places'], ['beach', 'beach', 'Places'], ['farm', 'farm', 'Places'],
+    ['zoo', 'zoo', 'Places'], ['church', 'church', 'Places'], ['grandparents', "Grandma's house", 'Places'], ['doctor', 'doctor', 'Places'], ['dentist', 'dentist', 'Places'], ['hospital', 'hospital', 'Places'],
+    ['bath', 'bath', 'Bedtime'], ['pyjamas', 'pyjamas', 'Bedtime'], ['story', 'story', 'Bedtime'], ['cuddle', 'cuddle', 'Bedtime'], ['rest', 'quiet time', 'Bedtime'], ['bed', 'bed', 'Bedtime'], ['night_light', 'night light', 'Bedtime'],
+    ['lights_off', 'lights off', 'Bedtime'], ['sleep', 'sleep', 'Bedtime'],
+    ['happy', 'happy', 'Feelings'], ['sad', 'sad', 'Feelings'], ['angry', 'angry', 'Feelings'], ['worried', 'worried', 'Feelings'], ['scared', 'scared', 'Feelings'], ['tired', 'tired', 'Feelings'], ['ill', 'ill', 'Feelings'],
+    ['hurt', 'hurt', 'Feelings'], ['excited', 'excited', 'Feelings'], ['calm', 'calm', 'Feelings'], ['proud', 'proud', 'Feelings'], ['too_loud', 'too loud', 'Feelings'],
+    ['mummy', 'Mummy', 'People'], ['daddy', 'Daddy', 'People'], ['brother', 'brother', 'People'], ['sister', 'sister', 'People'], ['baby', 'baby', 'People'], ['grandma', 'Grandma', 'People'], ['grandad', 'Grandad', 'People'],
+    ['family', 'family', 'People'], ['friends', 'friends', 'People'], ['visitors', 'visitors', 'People'],
+    ['christmas', 'Christmas', 'Special'], ['birthday', 'birthday', 'Special'], ['party', 'party', 'Special'], ['presents', 'presents', 'Special'], ['holiday', 'holiday', 'Special'], ['fireworks', 'fireworks', 'Special'],
+    ['easter', 'Easter', 'Special'], ['snow', 'snow', 'Special'],
+    ['wait', 'wait', 'Support'], ['change', 'change', 'Support'], ['finished', 'finished', 'Support'], ['star', 'all done', 'Support'], ['help', 'help', 'Support'], ['stop', 'stop', 'Support'], ['yes', 'yes', 'Support'], ['no', 'no', 'Support'],
+    ['more', 'more', 'Support'], ['choose', 'choose', 'Support'], ['share', 'share', 'Support'], ['sit_down', 'sit down', 'Support'], ['look', 'look', 'Support'], ['listen', 'listen', 'Support'], ['quiet', 'quiet', 'Support'],
+    ['ear_defenders', 'ear defenders', 'Support'], ['deep_breaths', 'deep breaths', 'Support'], ['sensory_break', 'sensory break', 'Support'], ['quiet_space', 'quiet space', 'Support']
+  ];
 })();
