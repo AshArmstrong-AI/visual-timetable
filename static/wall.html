@@ -27,9 +27,6 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 #now .vc-word { margin-top: 1.4vh; white-space: normal; font-size: var(--nfs, 9vh); }
 .tag { position: absolute; left: 4vh; top: 3.4vh; z-index: 2; background: var(--ink); color: #FFFFFF; border-radius: 99px; padding: 0.8vh 2.4vh;
   font-family: Andika, sans-serif; font-weight: 700; font-size: 3vh; }
-.ring { position: absolute; right: 3.4vh; top: 3vh; width: 15vh; height: 15vh; z-index: 2; }
-.ring .n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Andika, sans-serif; font-weight: 700; font-size: 5vh; line-height: 1; }
-.ring .n small { font-family: Inter, sans-serif; font-weight: 500; font-size: 1.3vh; color: var(--quiet); }
 #next { flex: none; height: 15vh; display: flex; align-items: center; gap: 2.4vh; background: #FFFFFF; border: 0.5vh dashed #C9C2B6; border-radius: 2.6vh; padding: 1.4vh 3vh; }
 #next .vc { --bw: 0.8vh; --br: 1.6vh; --pad: 1vh; height: 100%; aspect-ratio: 1; flex: none; }
 #next .vc-word { display: none; }
@@ -43,9 +40,6 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 .idle .clock { font-family: Andika, sans-serif; font-weight: 700; font-size: 16vh; line-height: 1; }
 .idle .msg { font-family: Andika, sans-serif; font-weight: 700; font-size: 3.4vh; color: var(--quiet); padding: 0 4vh; }
 .pop { animation: pop 0.6s ease; }
-.ring.up svg { animation: breathe 4s ease-in-out infinite; }
-@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-@media (prefers-reduced-motion: reduce) { .ring.up svg { animation: none; } }
 @keyframes pop { 0% { transform: scale(0.96); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
 .hide { display: none !important; }
 #offline { position: fixed; left: 50%; bottom: 1vh; transform: translateX(-50%); background: #2B2A28; color: #FFFFFF; padding: 0.6vh 1.6vh; border-radius: 99px; font-size: 1.4vh; }
@@ -113,20 +107,13 @@ function render() {
   strip.classList.remove('hide'); fin.classList.remove('hide');
   strip.innerHTML = steps.map(function (s, i) { return card(item(s), { label: s.label, cls: i < done ? 'done' : i === done ? 'now' : '', tick: i < done }); }).join('');
   var cur = steps[done], ci = item(cur), key = done + '|' + cur.lib + '|' + (cur.label || '') + '|' + steps.length;
-  var mins = ci.min ? Math.max(0, Math.ceil(ci.min - ((Date.now() + offset) / 1000 - (t.stepStarted || 0)) / 60)) : null;
-  var C = 2 * Math.PI * 44, frac = ci.min ? Math.min(1, mins / ci.min) : 0, up = ci.min && mins === 0;
-  // When the time is up nothing moves on by itself: the ring turns into a calm "finish" sign and waits for the Finished button.
-  var ring = !ci.min ? '' : up
-    ? '<div class="ring up" role="img" aria-label="time to finish"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#FFFFFF" stroke="' + (CAT_COLOURS[ci.cat] || '#2F7A6B') + '" stroke-width="10" opacity="0.45"/><path d="M33 52l11 11 23-25" fill="none" stroke="#3A3833" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
-    : '<div class="ring" role="img" aria-label="about ' + mins + ' minutes left"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#FFFFFF" stroke="#EAE3D6" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="' +
-    (CAT_COLOURS[ci.cat] || '#2F7A6B') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * frac).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg><div class="n">' + mins + '<small>min</small></div></div>';
+  // No timers on the wall: the board shows what is happening now and next, and waits for Finished.
   if (key !== lastKey) {
     var w = cur.label || ci.label, ln = w.length;
     nowEl.style.setProperty('--nfs', ln <= 7 ? '9vh' : ln <= 11 ? '7vh' : ln <= 16 ? '5.6vh' : '4.6vh');
-    nowEl.innerHTML = '<div class="tag">now</div><div class="ringwrap"></div>' + card(ci, { label: cur.label, stroke: 2.6 });
+    nowEl.innerHTML = '<div class="tag">now</div>' + card(ci, { label: cur.label, stroke: 2.6 });
     nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop');
   }
-  var rw = nowEl.querySelector('.ringwrap'); if (rw) rw.innerHTML = ring;
   var nx = steps[done + 1];
   if (nx) {
     next.classList.remove('hide');

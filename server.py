@@ -189,16 +189,9 @@ def current():
             return {'id': s['lib'], 'label': s.get('label') or item.get('label', ''), 'cat': item.get('cat', '')}
         return None
     r = DATA['routines'].get(t.get('routine'), {})
-    left = None
-    if 0 <= d < len(steps):
-        mins = L.get(steps[d]['lib'], {}).get('min') or 0
-        if mins:
-            left = round(mins - (time.time() - (t.get('stepStarted') or time.time())) / 60, 1)
     return {'routine': r.get('name', ''), 'step': d, 'total': len(steps),
             'all_done': bool(steps) and d >= len(steps), 'now': info(d), 'next': info(d + 1),
             'state': (info(d) or {}).get('label') or ('all done' if steps else 'idle'),
-            'minutes_left': None if left is None else max(0, left),
-            'overdue_minutes': None if left is None or left >= 0 else round(-left, 1),
             'school_day': is_school_day(now().date())}
 
 def save_image(data_url, name):

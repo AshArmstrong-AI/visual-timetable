@@ -102,11 +102,10 @@ function draw() {
 function drawToday() {
   var t = D.today, r = D.routines[t.routine], st = t.steps, d = new Date();
   $('title').textContent = 'Today'; $('sub').textContent = DAYS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' · ' + (r ? r.name : 'no routine loaded');
-  var start = r && r.start ? mins(r.start) : d.getHours() * 60 + d.getMinutes(), at = start;
   var h = '<div class="chips">' + Object.keys(D.routines).map(function (id) { return '<button class="chip' + (id === t.routine ? ' on' : '') + '" data-load="' + id + '">' + esc(D.routines[id].name) + '</button>'; }).join('') + '</div>';
   if (!st.length) h += '<div class="panel"><div class="empty">Nothing planned on the wall.<br>Tap a routine above, or add activities.</div></div>';
   else h += '<div class="panel">' + st.map(function (s, i) {
-    var it = lib(s.lib), cls = i < t.done ? 'isdone' : i === t.done ? 'now' : '', m = fmt(at); at += it.min || 0;
+    var it = lib(s.lib), cls = i < t.done ? 'isdone' : i === t.done ? 'now' : '';
     return '<div class="row ' + cls + '"><button style="all:unset;display:flex;gap:10px;align-items:center;flex:1;min-width:0" data-goto="' + i + '" aria-label="Make ' + esc(s.label || it.label) + ' the current step">' +
       card(it, { label: s.label }) + '<div class="txt"><div class="nm">' + esc(s.label || it.label) + '</div><div class="mt">' + (i < t.done ? 'Done · ' : i === t.done ? 'Now · ' : '') + m + (it.min ? ' · ' + it.min + ' min' : '') + '</div></div></button>' +
       '<button class="sq" data-mv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-mv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-rm="' + i + '" aria-label="Remove">✕</button></div>';
@@ -182,13 +181,11 @@ function openItem(id) {
       (draft.icons ? '<div class="icons">' + Object.keys(ICONS).map(function (k) { return '<button data-icon="' + k + '" aria-label="' + k + '">' + picture('icon:' + k, 5) + '</button>'; }).join('') + '</div>' : '') +
       '<label class="f" for="nm">Word on the card</label><input type="text" id="nm" maxlength="40" value="' + esc(draft.item.label) + '" placeholder="e.g. brush teeth">' +
       '<label class="f" for="ct">Category (sets the border colour)</label><select id="ct">' + D.cats.map(function (c) { return '<option' + (c === draft.item.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
-      '<label class="f" for="mn">Usual minutes (0 = no timer)</label><input type="number" id="mn" min="0" max="240" value="' + draft.item.min + '">' +
       '<div class="btns" style="margin-top:16px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="sv">Save</button></div>' +
       (id && id !== 'change' ? '<button class="btn danger" id="dl" style="width:100%;margin-top:10px">Delete activity</button>' : '') + '</div>';
     $('sheet').innerHTML = '<div class="sheet">' + h + '</div>';
     $('nm').oninput = function () { draft.item.label = this.value; $('sheet').querySelector('.preview').innerHTML = card(draft.item, { label: draft.item.label || 'name' }); };
     $('ct').onchange = function () { draft.item.cat = this.value; show(); };
-    $('mn').oninput = function () { draft.item.min = +this.value || 0; };
     $('dr').onclick = function () { draft.icons = !draft.icons; show(); };
     $('sheet').querySelectorAll('[data-icon]').forEach(function (b) { b.onclick = function () { draft.icon = b.dataset.icon; draft.image = null; draft.item.img = 'icon:' + draft.icon; draft.icons = false; show(); }; });
     $('ph').onchange = function () { var f = this.files[0]; if (!f) return; shrink(f, function (url) { draft.image = url; draft.icon = null; draft.item.img = url; show(); }); };
