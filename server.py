@@ -26,6 +26,9 @@ CATS = ['Morning', 'Self care', 'Food', 'School', 'Play', 'Places', 'Bedtime', '
 def lib(label, cat, minutes, icon):
     return {'label': label, 'cat': cat, 'min': minutes, 'img': 'icon:' + icon}
 
+HOLIDAY_MORNING = {'name': 'Holiday morning', 'start': '07:30', 'days': [0, 1, 2, 3, 4], 'when': 'holiday',
+                   'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'play', 'snack']}
+
 DEFAULT = {
     'version': 1,
     'library': {
@@ -66,15 +69,26 @@ DEFAULT = {
         'change': lib('change', 'Support', 10, 'change'),
     },
     'routines': {
-        'school_morning': {'name': 'School morning', 'start': '07:00', 'days': [0, 1, 2, 3, 4],
+        'school_morning': {'name': 'School morning', 'start': '07:00', 'days': [0, 1, 2, 3, 4], 'when': 'school',
                            'steps': ['toilet', 'dressed', 'breakfast', 'teeth', 'shoes', 'car']},
-        'after_school': {'name': 'After school', 'start': '15:30', 'days': [0, 1, 2, 3, 4],
+        'after_school': {'name': 'After school', 'start': '15:30', 'days': [0, 1, 2, 3, 4], 'when': 'school',
                          'steps': ['snack', 'play', 'tidy', 'dinner', 'tv']},
         'bedtime': {'name': 'Bedtime', 'start': '18:30', 'days': [0, 1, 2, 3, 4, 5, 6],
                     'steps': ['bath', 'pyjamas', 'teeth', 'story', 'sleep']},
         'weekend_morning': {'name': 'Weekend morning', 'start': '07:30', 'days': [5, 6],
                             'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'park', 'snack']},
+        'holiday_morning': HOLIDAY_MORNING,
     },
+    # School holidays: no school routines on these days. Norfolk County Council 2026-27
+    # dates; add the school's INSET days in the editor (Routines > School holidays).
+    'holidays': [
+        {'name': 'Christmas', 'start': '2026-12-19', 'end': '2027-01-04'},
+        {'name': 'February half term', 'start': '2027-02-13', 'end': '2027-02-21'},
+        {'name': 'Easter', 'start': '2027-03-26', 'end': '2027-04-12'},
+        {'name': 'May bank holiday', 'start': '2027-05-03', 'end': '2027-05-03'},
+        {'name': 'May half term', 'start': '2027-05-29', 'end': '2027-06-06'},
+        {'name': 'Summer', 'start': '2027-07-22', 'end': '2027-09-03'},
+    ],
     'today': {'date': '', 'routine': '', 'steps': [], 'done': 0, 'stepStarted': 0, 'autoLoaded': []},
 }
 
@@ -88,9 +102,37 @@ def load():
             DATA = json.load(f)
         for k, v in DEFAULT.items():
             DATA.setdefault(k, json.loads(json.dumps(v)))
+        migrate()
     else:
         DATA = json.loads(json.dumps(DEFAULT))
         save(bump=False)
+
+def migrate():
+    """Brings data saved by older versions up to date. Each step runs once."""
+    done = DATA.setdefault('migrations', [])
+    if 'when' not in done:
+        for rid, r in DATA['routines'].items():
+            r.setdefault('when', 'school' if rid in ('school_morning', 'after_school') else 'always')
+        if 'holiday_morning' not in DATA['routines']:
+            DATA['routines']['holiday_morning'] = json.loads(json.dumps(HOLIDAY_MORNING))
+        done.append('when')
+        save()
+
+def parse_day(s):
+    return datetime.date.fromisoformat(s)
+
+def is_school_day(d):
+    """Monday to Friday and not inside any school holiday."""
+    if d.weekday() >= 5:
+        return False
+    iso = d.isoformat()
+    return not any(h['start'] <= iso <= h['end'] for h in DATA.get('holidays', []))
+
+def routine_applies(r, d):
+    if d.weekday() not in r.get('days', []):
+        return False
+    w = r.get('when', 'always')
+    return w == 'always' or (w == 'school') == is_school_day(d)
 
 def save(bump=True):
     if bump:
@@ -123,7 +165,7 @@ def scheduler():
                 if t.get('autoDate') != today:
                     t['autoDate'] = today; t['autoLoaded'] = []
                 due = [(r['start'], rid) for rid, r in DATA['routines'].items()
-                       if n.weekday() in r.get('days', []) and r.get('start') and r['start'] <= hm
+                       if routine_applies(r, n.date()) and r.get('start') and r['start'] <= hm
                        and rid not in t['autoLoaded']]
                 if due:
                     due.sort()
@@ -147,9 +189,17 @@ def current():
             return {'id': s['lib'], 'label': s.get('label') or item.get('label', ''), 'cat': item.get('cat', '')}
         return None
     r = DATA['routines'].get(t.get('routine'), {})
+    left = None
+    if 0 <= d < len(steps):
+        mins = L.get(steps[d]['lib'], {}).get('min') or 0
+        if mins:
+            left = round(mins - (time.time() - (t.get('stepStarted') or time.time())) / 60, 1)
     return {'routine': r.get('name', ''), 'step': d, 'total': len(steps),
             'all_done': bool(steps) and d >= len(steps), 'now': info(d), 'next': info(d + 1),
-            'state': (info(d) or {}).get('label') or ('all done' if steps else 'idle')}
+            'state': (info(d) or {}).get('label') or ('all done' if steps else 'idle'),
+            'minutes_left': None if left is None else max(0, left),
+            'overdue_minutes': None if left is None or left >= 0 else round(-left, 1),
+            'school_day': is_school_day(now().date())}
 
 def save_image(data_url, name):
     m = re.match(r'data:image/(jpeg|png|webp);base64,(.+)', data_url or '', re.S)
@@ -316,8 +366,20 @@ class H(BaseHTTPRequestHandler):
             r['start'] = st if re.match(r'^([01]\d|2[0-3]):[0-5]\d$', st or '') else ''
             r['days'] = sorted({int(d) for d in b.get('days', r.get('days', [])) if 0 <= int(d) <= 6})
             r['steps'] = [s for s in b.get('steps', r.get('steps', [])) if s in L]
+            w = b.get('when', r.get('when', 'always'))
+            r['when'] = w if w in ('always', 'school', 'holiday') else 'always'
             R[rid] = r
             return {'ok': True, 'id': rid}
+        if p == '/api/holidays/save':
+            out = []
+            for h in b.get('holidays', []):
+                a, z = parse_day(h.get('start', '')), parse_day(h.get('end') or h.get('start', ''))
+                if z < a:
+                    a, z = z, a
+                out.append({'name': (h.get('name') or 'Holiday').strip()[:40],
+                            'start': a.isoformat(), 'end': z.isoformat()})
+            DATA['holidays'] = sorted(out, key=lambda h: h['start'])
+            return {'ok': True}
         if p == '/api/routine/delete':
             if b.get('id') not in R:
                 raise ValueError('unknown routine')

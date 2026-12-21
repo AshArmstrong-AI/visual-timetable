@@ -42,7 +42,7 @@ main { padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
 .grid button { padding: 0; border: 0; background: transparent; text-align: inherit; }
 .newtile { aspect-ratio: 1 / 1.12; border: 2px dashed #C9C2B6; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #5A554C; font-weight: 600; font-size: 14px; background: transparent; width: 100%; }
 .newtile b { font-size: 30px; line-height: 1; }
-input[type=text], input[type=search], input[type=number], input[type=time], select { width: 100%; height: 48px; border-radius: 13px; border: 1.5px solid #DDD5C7; background: #FFFFFF; font: 500 16px Inter, sans-serif; padding: 0 12px; color: var(--ink); }
+input[type=text], input[type=search], input[type=number], input[type=time], input[type=date], select { width: 100%; height: 48px; border-radius: 13px; border: 1.5px solid #DDD5C7; background: #FFFFFF; font: 500 16px Inter, sans-serif; padding: 0 12px; color: var(--ink); }
 label.f { display: block; font-size: 13px; font-weight: 600; color: #5A554C; margin: 10px 0 6px; }
 .rcard { background: #FFFFFF; border-radius: 18px; padding: 14px; border: 1.5px solid var(--line); }
 .rcard .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
@@ -75,6 +75,7 @@ nav svg { width: 24px; height: 24px; }
 <script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script>
+var WHEN = { always: 'Every chosen day', school: 'School days only', holiday: 'Holidays only' };
 var D = null, ui = { tab: 'today', cat: 'All', q: '', pick: null, routine: null };
 var $ = function (id) { return document.getElementById(id); };
 var NAV = { today: ['Today', 'M4 6h16M4 12h16M4 18h10'], library: ['Library', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], routines: ['Routines', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'] };
@@ -135,11 +136,22 @@ function drawRoutines() {
   $('title').textContent = 'Routines'; $('sub').textContent = 'They load on the wall by themselves at their start time';
   var h = Object.keys(D.routines).map(function (id) {
     var r = D.routines[id], days = r.days.length === 7 ? 'every day' : r.days.map(function (x) { return DAYS[x]; }).join(' ');
-    return '<div class="rcard"><div class="top"><div><div class="nm">' + esc(r.name) + '</div><div class="sub">' + (r.start ? r.start + ' · ' + days : 'not scheduled') + ' · ' + r.steps.length + ' steps</div></div>' +
+    var wn = r.when === 'school' ? ' · school days' : r.when === 'holiday' ? ' · holidays' : '';
+    return '<div class="rcard"><div class="top"><div><div class="nm">' + esc(r.name) + '</div><div class="sub">' + (r.start ? r.start + ' · ' + days + wn : 'not scheduled') + ' · ' + r.steps.length + ' steps</div></div>' +
       '<div class="btns" style="flex:none"><button class="chip" data-edit="' + id + '">Edit</button><button class="chip on" data-load="' + id + '">Use now</button></div></div>' +
       '<div class="mini">' + r.steps.map(function (s) { return card(lib(s)); }).join('') + '</div></div>';
   }).join('');
   h += '<button class="btn pri" data-act="newroutine">+ New routine</button>';
+  var today = new Date(), hol = holidayOn(today, D.holidays), sd = isSchoolDay(today, D.holidays);
+  var fmt = function (s) { var p = s.split('-'); return +p[2] + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1] - 1] + ' ' + p[0].slice(2); };
+  h += '<label class="f" style="margin-top:14px">School holidays</label><div class="note" style="text-align:left">Today is ' + (sd ? 'a school day' : hol ? 'in the ' + esc(hol.name) + ' holiday' : 'the weekend') +
+    '. School-day routines are skipped on these dates; holiday routines run instead. Add the school\'s INSET days here too.</div><div class="panel">' +
+    ((D.holidays || []).length ? D.holidays.map(function (x, i) {
+      return '<div class="row"><div class="txt"><div class="nm">' + esc(x.name) + '</div><div class="mt">' + fmt(x.start) + (x.end !== x.start ? ' – ' + fmt(x.end) : '') + '</div></div><button class="sq x" data-hrm="' + i + '" aria-label="Remove">✕</button></div>';
+    }).join('') : '<div class="empty">No holidays added</div>') + '</div>' +
+    '<div class="panel" style="padding:12px;display:grid;gap:8px"><input type="text" id="hn" placeholder="Name, e.g. INSET day">' +
+    '<div style="display:flex;gap:8px"><input type="date" id="hs" aria-label="First day" style="flex:1;min-width:0"><input type="date" id="he" aria-label="Last day" style="flex:1;min-width:0"></div>' +
+    '<button class="btn" data-act="hadd">+ Add holiday</button></div>';
   $('main').innerHTML = h;
 }
 
@@ -149,6 +161,7 @@ function drawRoutineEdit() {
   var h = '<div><label class="f" for="rn">Name</label><input type="text" id="rn" value="' + esc(r.name) + '"></div>' +
     '<div><label class="f" for="rs">Starts on the wall at</label><input type="time" id="rs" value="' + esc(r.start) + '"></div>' +
     '<div><label class="f">On these days</label><div class="days">' + DAYS.map(function (d, i) { return '<button class="' + (r.days.indexOf(i) >= 0 ? 'on' : '') + '" data-day="' + i + '">' + d + '</button>'; }).join('') + '</div></div>' +
+    '<div><label class="f">Runs on</label><div class="days">' + Object.keys(WHEN).map(function (k) { return '<button class="' + ((r.when || 'always') === k ? 'on' : '') + '" data-when="' + k + '">' + WHEN[k] + '</button>'; }).join('') + '</div></div>' +
     '<label class="f">Steps</label><div class="panel">' + (r.steps.length ? r.steps.map(function (s, i) {
       var it = lib(s); return '<div class="row">' + card(it) + '<div class="txt"><div class="nm">' + esc(it.label) + '</div><div class="mt">' + (it.min ? it.min + ' min' : 'no timer') + '</div></div>' +
         '<button class="sq" data-rmv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-rmv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-rrm="' + i + '" aria-label="Remove">✕</button></div>';
@@ -214,7 +227,9 @@ document.addEventListener('click', function (e) {
   if (ds.rm) { var st2 = steps(), i = +ds.rm; st2.splice(i, 1); return saveSteps(st2, D.today.done > i ? D.today.done - 1 : Math.min(D.today.done, st2.length)); }
   if (ds.cat) { ui.cat = ds.cat; return drawLibrary(); }
   if (ds.item) { if (ui.pick === 'routine') { ui.routine.steps.push(ds.item); ui.pick = null; return draw(); } if (ui.pick === 'today') return addPicked(ds.item); return openItem(ds.item); }
-  if (ds.edit) { var r = D.routines[ds.edit]; ui.routine = { id: ds.edit, name: r.name, start: r.start, days: r.days.slice(), steps: r.steps.slice() }; return draw(); }
+  if (ds.edit) { var r = D.routines[ds.edit]; ui.routine = { id: ds.edit, name: r.name, start: r.start, days: r.days.slice(), steps: r.steps.slice(), when: r.when || 'always' }; return draw(); }
+  if (ds.when) { ui.routine.when = ds.when; return draw(); }
+  if (ds.hrm) { var hl = (D.holidays || []).slice(), gone = hl.splice(+ds.hrm, 1)[0]; if (!confirm('Remove ' + gone.name + '?')) return; return api('/api/holidays/save', { holidays: hl }).then(function () { toast('Removed'); return refresh(); }).catch(fail); }
   if (ds.day) { var dd = +ds.day, days = ui.routine.days, k = days.indexOf(dd); if (k >= 0) days.splice(k, 1); else days.push(dd); return draw(); }
   if (ds.rmv) { var q = ds.rmv.split(',').map(Number), s = ui.routine.steps, j2 = q[0] + q[1]; if (j2 < 0 || j2 >= s.length) return; var t2 = s[q[0]]; s[q[0]] = s[j2]; s[j2] = t2; return draw(); }
   if (ds.rrm) { ui.routine.steps.splice(+ds.rrm, 1); return draw(); }
@@ -229,7 +244,12 @@ document.addEventListener('click', function (e) {
   if (a === 'fin') return post('/api/today/finish', {});
   if (a === 'clear') { if (confirm('Clear today from the wall?')) return post('/api/today/clear', {}, 'Cleared'); return; }
   if (a === 'newitem') return openItem(null);
-  if (a === 'newroutine') { ui.routine = { id: null, name: '', start: '', days: [], steps: [] }; return draw(); }
+  if (a === 'newroutine') { ui.routine = { id: null, name: '', start: '', days: [], steps: [], when: 'always' }; return draw(); }
+  if (a === 'hadd') {
+    var hs = $('hs').value, he = $('he').value || hs; if (!hs) return toast('Pick the first day');
+    var nh = (D.holidays || []).concat([{ name: $('hn').value.trim() || 'Holiday', start: hs, end: he }]);
+    return api('/api/holidays/save', { holidays: nh }).then(function () { toast('Holiday added'); return refresh(); }).catch(fail);
+  }
   if (a === 'radd') { ui.pick = 'routine'; ui.tab = 'library'; var keep = ui.routine; ui.routine = null; drawLibrary(); ui.routine = keep; return; }
   if (a === 'rcancel') { ui.routine = null; ui.tab = 'routines'; return draw(); }
   if (a === 'rsave') {
@@ -238,7 +258,7 @@ document.addEventListener('click', function (e) {
   }
   if (a === 'rdel') { if (confirm('Delete this routine?')) { var id = ui.routine.id; ui.routine = null; ui.tab = 'routines'; return post('/api/routine/delete', { id: id }, 'Deleted'); } }
 });
-refresh(); setInterval(function () { if (!$('sheet').innerHTML && !ui.routine && document.activeElement.id !== 'q') refresh(); }, 5000);
+refresh(); setInterval(function () { if (!$('sheet').innerHTML && !ui.routine && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) refresh(); }, 5000);
 </script>
 </body>
 </html>

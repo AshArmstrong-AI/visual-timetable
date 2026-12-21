@@ -29,4 +29,13 @@ function api(path, body) {
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'error'); return j; }); });
 }
 
-function partOfDay(d) { var h = d.getHours(); return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'; }
+function partOfDay(d) { var h = d.getHours(); return h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 20 ? 'evening' : 'night'; }
+function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+// Monday to Friday and not inside a school holiday (holidays: [{start, end, name}] as YYYY-MM-DD).
+function holidayOn(d, holidays) { var s = isoDay(d); return (holidays || []).filter(function (h) { return h.start <= s && s <= h.end; })[0] || null; }
+function isSchoolDay(d, holidays) { var w = d.getDay(); return w !== 0 && w !== 6 && !holidayOn(d, holidays); }
+// Days are 0 = Monday ... 6 = Sunday. when: 'always' | 'school' | 'holiday'.
+function routineApplies(r, d, holidays) {
+  if ((r.days || []).indexOf((d.getDay() + 6) % 7) < 0) return false;
+  var w = r.when || 'always'; return w === 'always' || (w === 'school') === isSchoolDay(d, holidays);
+}
