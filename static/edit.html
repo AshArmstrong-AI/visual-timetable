@@ -14,6 +14,13 @@ h1 { font-family: Andika, sans-serif; font-size: 26px; margin: 0; line-height: 1
 .live { flex: none; background: #E3F1EC; color: #235C51; border-radius: 99px; padding: 7px 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .live.off { background: #F9E1DE; color: #8F2D22; }
 main { padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
+/* Opened from the wall screen: a narrower, centred column and a way back. */
+body.fromwall { max-width: 720px; margin: 0 auto; }
+body.fromwall nav { max-width: 720px; margin: 0 auto; }
+/* Bigger text and buttons on a large wall screen, for arranging the day together. */
+@media (min-width: 900px) { body.fromwall { zoom: 1.4; } }
+#towall { display: none; margin: 14px 14px 0; width: calc(100% - 28px); height: 56px; border: 0; border-radius: 16px; background: var(--ink); color: #FFFFFF; font: 700 18px Andika, sans-serif; }
+body.fromwall #towall { display: block; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .chip { flex: none; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; border: 1.5px solid #DDD5C7; background: #FFFFFF; color: #5A554C; white-space: nowrap; }
 .chip.on { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
@@ -68,6 +75,7 @@ nav svg { width: 24px; height: 24px; }
 </style>
 </head>
 <body>
+<button id="towall" onclick="location.href='/wall'">◀ Back to the wall</button>
 <header><div><h1 id="title">Today</h1><div class="sub" id="sub"></div></div><div class="live" id="live">Live on wall</div></header>
 <main id="main"></main>
 <nav id="nav"></nav>
@@ -275,6 +283,13 @@ document.addEventListener('click', function (e) {
   }
   if (a === 'rdel') { if (confirm('Delete this routine?')) { var id = ui.routine.id; ui.routine = null; ui.tab = 'routines'; return post('/api/routine/delete', { id: id }, 'Deleted'); } }
 });
+if (/[?&]from=wall/.test(location.search)) {
+  // On the wall screen: go back to the board by itself after 3 quiet minutes, so it is never left on the editor.
+  document.body.classList.add('fromwall');
+  var idleAt = Date.now();
+  ['click', 'touchstart', 'keydown', 'input'].forEach(function (ev) { document.addEventListener(ev, function () { idleAt = Date.now(); }, true); });
+  setInterval(function () { if (Date.now() - idleAt > 180000) location.href = '/wall'; }, 10000);
+}
 refresh(); setInterval(function () { if (!$('sheet').innerHTML && !ui.routine && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) refresh(); }, 5000);
 </script>
 </body>

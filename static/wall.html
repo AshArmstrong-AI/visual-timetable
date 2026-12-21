@@ -10,11 +10,14 @@ html, body { height: 100%; overflow: hidden; user-select: none; }
 #app { height: 100vh; display: flex; flex-direction: column; gap: 1.6vh; padding: 2vh 2.6vh 2.2vh; }
 header { flex: none; height: 9vh; display: flex; justify-content: space-between; align-items: center; gap: 2vh; }
 .days { display: flex; gap: 0.8vh; }
-.day { width: 5.4vw; height: 6.4vh; border-radius: 1vh; border: 0.4vh solid #E8C9A8; background: #FFFFFF; display: flex; align-items: center; justify-content: center;
+.day { width: 4.6vw; height: 6.4vh; border-radius: 1vh; border: 0.4vh solid #E8C9A8; background: #FFFFFF; display: flex; align-items: center; justify-content: center;
   font-family: Andika, sans-serif; font-weight: 700; font-size: 1.7vh; color: var(--quiet); }
-.day.today { background: #F2B33D; border-color: #E07A2E; color: #2B2A28; width: 10vw; font-size: 2.2vh; }
+.day.today { background: #F2B33D; border-color: #E07A2E; color: #2B2A28; width: 8.6vw; font-size: 2.2vh; }
 .tod { display: flex; align-items: center; gap: 1.4vh; background: #FFFFFF; border: 0.5vh solid #E07A2E; border-radius: 1.4vh; padding: 0.6vh 1.6vh 0.6vh 0.8vh; height: 8vh; }
 .tod svg { width: 6.4vh; height: 6.4vh; }
+.right { display: flex; align-items: center; gap: 1.4vh; }
+#edit { flex: none; width: 7vh; height: 8vh; border-radius: 1.4vh; border: 0.4vh solid #DDD5C7; background: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0; }
+#edit svg { width: 4.4vh; height: 4.4vh; }
 .tod .w { font-family: Andika, sans-serif; font-weight: 700; font-size: 2.6vh; line-height: 1; }
 .tod .t { font-size: 1.7vh; color: var(--quiet); margin-top: 0.4vh; }
 #strip { flex: none; height: 13vh; display: flex; gap: 1.2vh; justify-content: center; }
@@ -49,7 +52,8 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 </head>
 <body>
 <div id="app">
-  <header><div class="days" id="days"></div><div class="tod" id="tod"></div></header>
+  <header><div class="days" id="days"></div><div class="right"><div class="tod" id="tod"></div>
+    <a id="edit" href="/edit?from=wall" aria-label="Arrange the day"><svg viewBox="0 0 24 24" fill="none" stroke="#5A554C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></a></div></header>
   <div id="strip" aria-label="Today's steps"></div>
   <div id="now"></div>
   <div id="then" class="hide"></div>
