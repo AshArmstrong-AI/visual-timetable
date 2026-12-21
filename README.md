@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/AshArmstrong-AI/visual-timetable/ma
 
 The container checks this repository at about 3am every night. If there is a new commit it installs it, checks the app starts, and rolls back to the previous version if it doesn't. A version that failed is skipped until a newer commit arrives.
 
-- Update now, inside the container: `timetable-update` (or `timetable-update --force` to reinstall).
+- Update now, from the Proxmox Shell: `pct exec 104 -- /usr/local/bin/timetable-update` (add `--force` to reinstall). Inside the container, `timetable-update` is enough.
 - Update now, from Home Assistant: `POST /api/admin/update`.
 - Installed version: `GET /api/version`.
 - Update log: `journalctl -t timetable-update`.
