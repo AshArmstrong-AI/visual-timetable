@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F2EA">
+<title>Timetable</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+body { padding-bottom: 84px; }
+header { padding: 18px 18px 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+h1 { font-family: Andika, sans-serif; font-size: 26px; margin: 0; line-height: 1.1; }
+.sub { font-size: 13px; color: var(--quiet); margin-top: 3px; }
+.live { flex: none; background: #E3F1EC; color: #235C51; border-radius: 99px; padding: 7px 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.live.off { background: #F9E1DE; color: #8F2D22; }
+main { padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.chip { flex: none; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; border: 1.5px solid #DDD5C7; background: #FFFFFF; color: #5A554C; white-space: nowrap; }
+.chip.on { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+.panel { background: #FFFFFF; border-radius: 20px; padding: 4px 12px; }
+.row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EFE9DE; }
+.row:last-child { border-bottom: 0; }
+.row .vc { --bw: 3px; --br: 10px; --pad: 3px; --fs: 0px; width: 52px; height: 52px; flex: none; }
+.row .vc-word { display: none; }
+.row.now .vc { box-shadow: 0 0 0 3px var(--ink); }
+.row .txt { flex: 1; min-width: 0; }
+.row .nm { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .mt { font-size: 13px; color: var(--quiet); margin-top: 2px; }
+.row.now .mt { color: var(--teal); font-weight: 600; }
+.row.isdone { opacity: 0.5; }
+.sq { width: 38px; height: 38px; flex: none; border-radius: 11px; border: 1.5px solid #DDD5C7; background: #FFFFFF; color: #5A554C; font-size: 17px; font-weight: 600; padding: 0; }
+.sq.x { color: #B4453A; }
+.btns { display: flex; gap: 10px; }
+.btn { flex: 1; min-height: 50px; border-radius: 15px; border: 1.5px solid #DDD5C7; background: #FFFFFF; color: var(--ink); font-size: 15px; font-weight: 600; padding: 0 10px; }
+.btn.pri { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+.btn.chg { background: #FDECEA; border: 2px dashed #E2574C; color: #8F2D22; }
+.btn.danger { color: #B4453A; }
+.note { font-size: 13px; color: var(--quiet); text-align: center; }
+.empty { text-align: center; color: var(--quiet); padding: 26px 10px; font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.grid .vc { --bw: 5px; --br: 14px; --pad: 6px; --fs: 14px; aspect-ratio: 1 / 1.12; border-width: 5px; background: #FFFFFF; }
+.grid button { padding: 0; border: 0; background: transparent; text-align: inherit; }
+.newtile { aspect-ratio: 1 / 1.12; border: 2px dashed #C9C2B6; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #5A554C; font-weight: 600; font-size: 14px; background: transparent; width: 100%; }
+.newtile b { font-size: 30px; line-height: 1; }
+input[type=text], input[type=search], input[type=number], input[type=time], select { width: 100%; height: 48px; border-radius: 13px; border: 1.5px solid #DDD5C7; background: #FFFFFF; font: 500 16px Inter, sans-serif; padding: 0 12px; color: var(--ink); }
+label.f { display: block; font-size: 13px; font-weight: 600; color: #5A554C; margin: 10px 0 6px; }
+.rcard { background: #FFFFFF; border-radius: 18px; padding: 14px; border: 1.5px solid var(--line); }
+.rcard .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.rcard .nm { font-weight: 700; font-size: 16px; }
+.mini { display: flex; gap: 6px; margin-top: 10px; overflow: hidden; }
+.mini .vc { --bw: 3px; --br: 8px; --pad: 2px; width: 40px; height: 40px; flex: none; }
+.mini .vc-word { display: none; }
+.days { display: flex; gap: 6px; }
+.days button { flex: 1; height: 42px; border-radius: 11px; border: 1.5px solid #DDD5C7; background: #FFFFFF; font-weight: 600; font-size: 13px; color: #5A554C; }
+.days button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #FFFFFF; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+nav button { flex: 1; border: 0; background: transparent; padding: 10px 0 12px; font-size: 13px; font-weight: 600; color: var(--quiet); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+nav button.on { color: var(--teal); }
+nav svg { width: 24px; height: 24px; }
+.sheet { position: fixed; inset: 0; background: rgba(43, 42, 40, 0.45); z-index: 10; display: flex; align-items: flex-end; }
+.sheet .in { background: var(--paper); width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 18px 16px 24px; }
+.sheet h2 { font-family: Andika, sans-serif; margin: 0 0 8px; font-size: 22px; }
+.preview { width: 150px; margin: 6px auto 4px; }
+.preview .vc { --bw: 7px; --br: 16px; --pad: 8px; --fs: 17px; aspect-ratio: 1 / 1.12; }
+.icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
+.icons button { aspect-ratio: 1; border-radius: 10px; border: 1.5px solid #DDD5C7; background: #FFFFFF; padding: 4px; }
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #FFFFFF; padding: 10px 16px; border-radius: 99px; font-size: 14px; z-index: 20; }
+</style>
+</head>
+<body>
+<header><div><h1 id="title">Today</h1><div class="sub" id="sub"></div></div><div class="live" id="live">Live on wall</div></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div id="sheet"></div>
+<script src="/static/icons.js"></script>
+<script src="/static/common.js"></script>
+<script>
+var D = null, ui = { tab: 'today', cat: 'All', q: '', pick: null, routine: null };
+var $ = function (id) { return document.getElementById(id); };
+var NAV = { today: ['Today', 'M4 6h16M4 12h16M4 18h10'], library: ['Library', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], routines: ['Routines', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'] };
+
+function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
+function fail(e) { toast(e.message || 'Something went wrong'); }
+function refresh() { return api('/api/data').then(function (j) { D = j; $('live').className = 'live'; $('live').textContent = 'Live on wall'; draw(); }).catch(function () { $('live').className = 'live off'; $('live').textContent = 'Not connected'; }); }
+function post(path, body, msg) { return api(path, body).then(function () { if (msg) toast(msg); return refresh(); }).catch(fail); }
+function mins(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+function fmt(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function lib(id) { return D.library[id] || { label: '?', img: 'icon:star', cat: 'Support', min: 0 }; }
+function steps() { return D.today.steps.slice(); }
+function saveSteps(st, done) { return post('/api/today/steps', { steps: st, done: done === undefined ? D.today.done : done }); }
+
+function draw() {
+  if (!D) return;
+  var n = $('nav'); n.innerHTML = Object.keys(NAV).map(function (k) {
+    return '<button class="' + (ui.tab === k && !ui.routine ? 'on' : '') + '" data-tab="' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + NAV[k][1] + '"/></svg>' + NAV[k][0] + '</button>';
+  }).join('');
+  if (ui.routine) return drawRoutineEdit();
+  ({ today: drawToday, library: drawLibrary, routines: drawRoutines })[ui.tab]();
+}
+
+function drawToday() {
+  var t = D.today, r = D.routines[t.routine], st = t.steps, d = new Date();
+  $('title').textContent = 'Today'; $('sub').textContent = DAYS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' · ' + (r ? r.name : 'no routine loaded');
+  var start = r && r.start ? mins(r.start) : d.getHours() * 60 + d.getMinutes(), at = start;
+  var h = '<div class="chips">' + Object.keys(D.routines).map(function (id) { return '<button class="chip' + (id === t.routine ? ' on' : '') + '" data-load="' + id + '">' + esc(D.routines[id].name) + '</button>'; }).join('') + '</div>';
+  if (!st.length) h += '<div class="panel"><div class="empty">Nothing planned on the wall.<br>Tap a routine above, or add activities.</div></div>';
+  else h += '<div class="panel">' + st.map(function (s, i) {
+    var it = lib(s.lib), cls = i < t.done ? 'isdone' : i === t.done ? 'now' : '', m = fmt(at); at += it.min || 0;
+    return '<div class="row ' + cls + '"><button style="all:unset;display:flex;gap:10px;align-items:center;flex:1;min-width:0" data-goto="' + i + '" aria-label="Make ' + esc(s.label || it.label) + ' the current step">' +
+      card(it, { label: s.label }) + '<div class="txt"><div class="nm">' + esc(s.label || it.label) + '</div><div class="mt">' + (i < t.done ? 'Done · ' : i === t.done ? 'Now · ' : '') + m + (it.min ? ' · ' + it.min + ' min' : '') + '</div></div></button>' +
+      '<button class="sq" data-mv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-mv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-rm="' + i + '" aria-label="Remove">✕</button></div>';
+  }).join('') + '</div>';
+  h += '<div class="btns"><button class="btn pri" data-act="add">+ Add activity</button><button class="btn chg" data-act="change">+ Change card</button></div>';
+  if (st.length) h += '<div class="btns"><button class="btn" data-act="back">◀ Back a step</button><button class="btn" data-act="fin">Finished ▶</button></div><div class="btns"><button class="btn danger" data-act="clear">Clear the wall</button></div>';
+  h += '<div class="note">Changes show on the wall within 2 seconds. Today only: the routine itself stays the same. Tap a step to make it the current one.</div>';
+  $('main').innerHTML = h;
+}
+
+function drawLibrary() {
+  $('title').textContent = ui.pick ? 'Pick an activity' : 'Library';
+  $('sub').textContent = ui.pick ? 'Tap one to add it' + (ui.pick === 'today' ? ' to the end of today' : ' to the routine') : Object.keys(D.library).length + ' activities · add your own photos';
+  var cats = ['All'].concat(D.cats), q = ui.q.toLowerCase();
+  var ids = Object.keys(D.library).filter(function (id) { var it = D.library[id]; return (ui.cat === 'All' || it.cat === ui.cat) && (!q || it.label.toLowerCase().indexOf(q) >= 0); })
+    .sort(function (a, b) { return D.library[a].label.localeCompare(D.library[b].label); });
+  var h = '<input type="search" id="q" placeholder="Search activities" value="' + esc(ui.q) + '">';
+  h += '<div class="chips">' + cats.map(function (c) { return '<button class="chip' + (c === ui.cat ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+  h += '<div class="grid">' + ids.map(function (id) { return '<button data-item="' + id + '" aria-label="' + esc(D.library[id].label) + '">' + card(D.library[id]) + '</button>'; }).join('') +
+    (ui.pick ? '' : '<button class="newtile" data-act="newitem"><b>+</b>New activity</button>') + '</div>';
+  if (ui.pick) h += '<button class="btn" data-act="cancelpick">Cancel</button>';
+  $('main').innerHTML = h;
+  var qi = $('q'); qi.oninput = function () { ui.q = qi.value; var pos = qi.selectionStart; drawLibrary(); var n = $('q'); n.focus(); n.setSelectionRange(pos, pos); };
+}
+
+function drawRoutines() {
+  $('title').textContent = 'Routines'; $('sub').textContent = 'They load on the wall by themselves at their start time';
+  var h = Object.keys(D.routines).map(function (id) {
+    var r = D.routines[id], days = r.days.length === 7 ? 'every day' : r.days.map(function (x) { return DAYS[x]; }).join(' ');
+    return '<div class="rcard"><div class="top"><div><div class="nm">' + esc(r.name) + '</div><div class="sub">' + (r.start ? r.start + ' · ' + days : 'not scheduled') + ' · ' + r.steps.length + ' steps</div></div>' +
+      '<div class="btns" style="flex:none"><button class="chip" data-edit="' + id + '">Edit</button><button class="chip on" data-load="' + id + '">Use now</button></div></div>' +
+      '<div class="mini">' + r.steps.map(function (s) { return card(lib(s)); }).join('') + '</div></div>';
+  }).join('');
+  h += '<button class="btn pri" data-act="newroutine">+ New routine</button>';
+  $('main').innerHTML = h;
+}
+
+function drawRoutineEdit() {
+  var r = ui.routine;
+  $('title').textContent = r.id ? 'Edit routine' : 'New routine'; $('sub').textContent = 'Changes every future day; today stays as it is';
+  var h = '<div><label class="f" for="rn">Name</label><input type="text" id="rn" value="' + esc(r.name) + '"></div>' +
+    '<div><label class="f" for="rs">Starts on the wall at</label><input type="time" id="rs" value="' + esc(r.start) + '"></div>' +
+    '<div><label class="f">On these days</label><div class="days">' + DAYS.map(function (d, i) { return '<button class="' + (r.days.indexOf(i) >= 0 ? 'on' : '') + '" data-day="' + i + '">' + d + '</button>'; }).join('') + '</div></div>' +
+    '<label class="f">Steps</label><div class="panel">' + (r.steps.length ? r.steps.map(function (s, i) {
+      var it = lib(s); return '<div class="row">' + card(it) + '<div class="txt"><div class="nm">' + esc(it.label) + '</div><div class="mt">' + (it.min ? it.min + ' min' : 'no timer') + '</div></div>' +
+        '<button class="sq" data-rmv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-rmv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-rrm="' + i + '" aria-label="Remove">✕</button></div>';
+    }).join('') : '<div class="empty">No steps yet</div>') + '</div>' +
+    '<button class="btn" data-act="radd">+ Add activity</button>' +
+    '<div class="btns"><button class="btn" data-act="rcancel">Cancel</button><button class="btn pri" data-act="rsave">Save routine</button></div>' +
+    (r.id ? '<button class="btn danger" data-act="rdel">Delete routine</button>' : '');
+  $('main').innerHTML = h;
+  $('rn').oninput = function () { r.name = this.value; }; $('rs').oninput = function () { r.start = this.value; };
+}
+
+function openItem(id) {
+  var it = id ? JSON.parse(JSON.stringify(D.library[id])) : { label: '', cat: ui.cat !== 'All' ? ui.cat : 'Play', min: 10, img: 'icon:star' };
+  var draft = { id: id, item: it, image: null, icon: null, icons: false };
+  function show() {
+    var h = '<div class="in"><h2>' + (id ? 'Edit activity' : 'New activity') + '</h2><div class="preview">' + card(draft.item, { label: draft.item.label || 'name' }) + '</div>' +
+      '<div class="btns"><label class="btn pri" style="display:flex;align-items:center;justify-content:center">Take or choose photo<input type="file" id="ph" accept="image/*" hidden></label><button class="btn" id="dr">Use a drawing</button></div>' +
+      (draft.icons ? '<div class="icons">' + Object.keys(ICONS).map(function (k) { return '<button data-icon="' + k + '" aria-label="' + k + '">' + picture('icon:' + k, 5) + '</button>'; }).join('') + '</div>' : '') +
+      '<label class="f" for="nm">Word on the card</label><input type="text" id="nm" maxlength="40" value="' + esc(draft.item.label) + '" placeholder="e.g. brush teeth">' +
+      '<label class="f" for="ct">Category (sets the border colour)</label><select id="ct">' + D.cats.map(function (c) { return '<option' + (c === draft.item.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<label class="f" for="mn">Usual minutes (0 = no timer)</label><input type="number" id="mn" min="0" max="240" value="' + draft.item.min + '">' +
+      '<div class="btns" style="margin-top:16px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="sv">Save</button></div>' +
+      (id && id !== 'change' ? '<button class="btn danger" id="dl" style="width:100%;margin-top:10px">Delete activity</button>' : '') + '</div>';
+    $('sheet').innerHTML = '<div class="sheet">' + h + '</div>';
+    $('nm').oninput = function () { draft.item.label = this.value; $('sheet').querySelector('.preview').innerHTML = card(draft.item, { label: draft.item.label || 'name' }); };
+    $('ct').onchange = function () { draft.item.cat = this.value; show(); };
+    $('mn').oninput = function () { draft.item.min = +this.value || 0; };
+    $('dr').onclick = function () { draft.icons = !draft.icons; show(); };
+    $('sheet').querySelectorAll('[data-icon]').forEach(function (b) { b.onclick = function () { draft.icon = b.dataset.icon; draft.image = null; draft.item.img = 'icon:' + draft.icon; draft.icons = false; show(); }; });
+    $('ph').onchange = function () { var f = this.files[0]; if (!f) return; shrink(f, function (url) { draft.image = url; draft.icon = null; draft.item.img = url; show(); }); };
+    $('cx').onclick = closeSheet;
+    $('sv').onclick = function () {
+      if (!draft.item.label.trim()) return toast('Add the word for the card');
+      api('/api/library/save', { id: id, label: draft.item.label, cat: draft.item.cat, min: draft.item.min, image: draft.image, icon: draft.icon })
+        .then(function (j) { closeSheet(); toast('Saved'); return refresh().then(function () { if (ui.pick && !id) addPicked(j.id); }); }).catch(fail);
+    };
+    if ($('dl')) $('dl').onclick = function () { if (confirm('Delete "' + draft.item.label + '"? It will also be removed from routines.')) { closeSheet(); post('/api/library/delete', { id: id }, 'Deleted'); } };
+  }
+  show();
+}
+function closeSheet() { $('sheet').innerHTML = ''; }
+function shrink(file, cb) {
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function () {
+    var s = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', 0.85));
+  };
+  img.onerror = function () { toast('That photo could not be read'); }; img.src = url;
+}
+function addPicked(id) {
+  if (ui.pick === 'today') { var st = steps(); st.push({ lib: id }); ui.pick = null; ui.tab = 'today'; saveSteps(st).then(function () { toast('Added to today'); }); }
+  else if (ui.pick === 'routine') { ui.routine.steps.push(id); ui.pick = null; draw(); }
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.closest('.sheet')) return;
+  var ds = b.dataset;
+  if (ds.tab) { ui.tab = ds.tab; ui.pick = null; ui.routine = null; return draw(); }
+  if (ds.load) return post('/api/today/load', { routine: ds.load }, D.routines[ds.load].name + ' is on the wall').then(function () { ui.tab = 'today'; draw(); });
+  if (ds.goto) return post('/api/today/goto', { index: +ds.goto });
+  if (ds.mv) { var p = ds.mv.split(',').map(Number), st = steps(), j = p[0] + p[1]; if (j < 0 || j >= st.length) return; var tmp = st[p[0]]; st[p[0]] = st[j]; st[j] = tmp; return saveSteps(st); }
+  if (ds.rm) { var st2 = steps(), i = +ds.rm; st2.splice(i, 1); return saveSteps(st2, D.today.done > i ? D.today.done - 1 : Math.min(D.today.done, st2.length)); }
+  if (ds.cat) { ui.cat = ds.cat; return drawLibrary(); }
+  if (ds.item) { if (ui.pick === 'routine') { ui.routine.steps.push(ds.item); ui.pick = null; return draw(); } if (ui.pick === 'today') return addPicked(ds.item); return openItem(ds.item); }
+  if (ds.edit) { var r = D.routines[ds.edit]; ui.routine = { id: ds.edit, name: r.name, start: r.start, days: r.days.slice(), steps: r.steps.slice() }; return draw(); }
+  if (ds.day) { var dd = +ds.day, days = ui.routine.days, k = days.indexOf(dd); if (k >= 0) days.splice(k, 1); else days.push(dd); return draw(); }
+  if (ds.rmv) { var q = ds.rmv.split(',').map(Number), s = ui.routine.steps, j2 = q[0] + q[1]; if (j2 < 0 || j2 >= s.length) return; var t2 = s[q[0]]; s[q[0]] = s[j2]; s[j2] = t2; return draw(); }
+  if (ds.rrm) { ui.routine.steps.splice(+ds.rrm, 1); return draw(); }
+  var a = ds.act;
+  if (a === 'add') { ui.pick = 'today'; ui.tab = 'library'; return draw(); }
+  if (a === 'cancelpick') { var back = ui.pick === 'routine'; ui.pick = null; if (!back) ui.tab = 'today'; return draw(); }
+  if (a === 'change') {
+    var txt = prompt('What is changing? (shown on the card)', 'something different'); if (txt === null) return;
+    var st3 = steps(); st3.splice(Math.min(D.today.done + 1, st3.length), 0, { lib: 'change', label: txt.trim() || 'something different' }); return saveSteps(st3).then(function () { toast('Change card added next'); });
+  }
+  if (a === 'back') return post('/api/today/back', {});
+  if (a === 'fin') return post('/api/today/finish', {});
+  if (a === 'clear') { if (confirm('Clear today from the wall?')) return post('/api/today/clear', {}, 'Cleared'); return; }
+  if (a === 'newitem') return openItem(null);
+  if (a === 'newroutine') { ui.routine = { id: null, name: '', start: '', days: [], steps: [] }; return draw(); }
+  if (a === 'radd') { ui.pick = 'routine'; ui.tab = 'library'; var keep = ui.routine; ui.routine = null; drawLibrary(); ui.routine = keep; return; }
+  if (a === 'rcancel') { ui.routine = null; ui.tab = 'routines'; return draw(); }
+  if (a === 'rsave') {
+    var R = ui.routine; if (!R.name.trim()) return toast('Give the routine a name');
+    return api('/api/routine/save', R).then(function () { ui.routine = null; ui.tab = 'routines'; toast('Routine saved'); return refresh(); }).catch(fail);
+  }
+  if (a === 'rdel') { if (confirm('Delete this routine?')) { var id = ui.routine.id; ui.routine = null; ui.tab = 'routines'; return post('/api/routine/delete', { id: id }, 'Deleted'); } }
+});
+refresh(); setInterval(function () { if (!$('sheet').innerHTML && !ui.routine && document.activeElement.id !== 'q') refresh(); }, 5000);
+</script>
+</body>
+</html>

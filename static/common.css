@@ -1,0 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+:root { --ink: #2B2A28; --quiet: #8A8377; --paper: #F6F2EA; --line: #E6DFD2; --teal: #2F7A6B; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button { font-family: inherit; cursor: pointer; }
+.vc { position: relative; background: #FFFFFF; border: var(--bw, 8px) solid var(--c); border-radius: var(--br, 16px);
+  display: flex; flex-direction: column; align-items: center; padding: var(--pad, 8px) var(--pad, 8px) calc(var(--pad, 8px) * 0.7); min-width: 0; }
+.vc::after { content: ''; position: absolute; inset: 0; border: 1.5px solid #3F3F3F; border-radius: calc(var(--br, 16px) - var(--bw, 8px) * 0.6); pointer-events: none; }
+.vc-word { position: relative; z-index: 1; }
+.vc-pic { flex: 1; width: 100%; min-height: 0; position: relative; }
+.vc-pic svg, .vc-pic img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vc-word { font-family: Andika, Nunito, system-ui, sans-serif; font-weight: 700; text-align: center; line-height: 1.1; font-size: var(--fs, 16px);
+  margin-top: 4px; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-tick { position: absolute; top: -10px; right: -10px; width: var(--tk, 30px); height: var(--tk, 30px); border-radius: 50%; background: var(--teal);
+  color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: calc(var(--tk, 30px) * 0.6); border: 3px solid #FFFFFF; }
+.done { opacity: 0.45; }

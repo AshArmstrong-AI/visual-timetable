@@ -1,0 +1,48 @@
+# Home visual timetable
+
+A Now / Next visual timetable for a wall screen, with a phone editor for the activity library, routines and changes on the day. Python 3 standard library only; no other software needed.
+
+- **Wall view:** `http://<address>/wall` — today strip, big Now card with countdown ring, Next card, Finished button, All done.
+- **Editor:** `http://<address>/edit` — Today (reorder, remove, add, Change card), Library (photos or drawings, category colours, minutes), Routines (start time and days; they load on the wall by themselves).
+
+## Install (inside a Debian container, as root)
+
+```
+curl -fsSL https://raw.githubusercontent.com/AshArmstrong-AI/visual-timetable/main/install.sh | bash -s AshArmstrong-AI
+```
+
+## Updates
+
+The container checks this repository at about 3am every night. If there is a new commit it installs it, checks the app starts, and rolls back to the previous version if it doesn't. A version that failed is skipped until a newer commit arrives.
+
+- Update now, inside the container: `timetable-update` (or `timetable-update --force` to reinstall).
+- Update now, from Home Assistant: `POST /api/admin/update`.
+- Installed version: `GET /api/version`.
+- Update log: `journalctl -t timetable-update`.
+
+Data lives in `/var/lib/timetable` and is never touched by updates.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `server.py` | The app: web server, data, scheduler |
+| `static/wall.html` | Wall view for the Cozyla |
+| `static/edit.html` | Phone editor |
+| `static/common.js`, `static/common.css` | Shared drawings, colours and card style |
+| `install.sh` | Installer: services, nightly update timer, first install |
+| `update.sh` | Updater with rollback (installed as `timetable-update`) |
+
+## For Home Assistant
+
+- `GET /api/current` returns the routine, step number, `now`, `next` and `all_done`.
+- `POST /api/today/finish` with body `{}` moves on one step.
+- `POST /api/today/load` with body `{"routine": "school_morning"}` loads a routine.
+
+Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morning`. Routines you create get ids starting `r_` (see `/api/data`).
+
+## Notes
+
+- Anyone on the home network (or your Tailscale network) can open the editor. Don't forward a router port to it.
+- Photos are resized on the phone to 640 pixels before upload.
+- The drawings are simple originals; replace any with a photo of his own things in the editor.
