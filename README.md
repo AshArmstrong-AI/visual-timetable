@@ -39,7 +39,10 @@ Data lives in `/var/lib/timetable` and is never touched by updates.
 - `POST /api/today/finish` with body `{}` moves on one step.
 - `POST /api/today/load` with body `{"routine": "school_morning"}` loads a routine.
 
-Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morning`. Routines you create get ids starting `r_` (see `/api/data`).
+- `POST /api/settings` with body `{"mode": "firstthen"}` or `{"mode": "full"}` switches the wall layout.
+- `POST /api/daycard` with body `{"date": "2026-12-24", "lib": "home", "label": "Grandma's"}` chooses the card shown for that day after Bedtime; `{"date": "...", "clear": true}` goes back to automatic (school or home day). `GET /api/current` includes `tomorrow`.
+
+Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morning`, `holiday_morning`. Routines you create get ids starting `r_` (see `/api/data`).
 
 ## Notes
 

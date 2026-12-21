@@ -95,7 +95,7 @@ DEFAULT = {
                            'steps': ['toilet', 'dressed', 'breakfast', 'teeth', 'shoes', 'car']},
         'after_school': {'name': 'After school', 'start': '15:30', 'days': [0, 1, 2, 3, 4], 'when': 'school',
                          'steps': ['snack', 'play', 'tidy', 'dinner', 'tv']},
-        'bedtime': {'name': 'Bedtime', 'start': '18:30', 'days': [0, 1, 2, 3, 4, 5, 6],
+        'bedtime': {'name': 'Bedtime', 'start': '18:30', 'days': [0, 1, 2, 3, 4, 5, 6], 'tomorrow': True,
                     'steps': ['bath', 'pyjamas', 'teeth', 'story', 'sleep']},
         'weekend_morning': {'name': 'Weekend morning', 'start': '07:30', 'days': [5, 6],
                             'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'park', 'snack']},
@@ -104,6 +104,10 @@ DEFAULT = {
     # School holidays: no school routines on these days. the school School
     # calendar 2026-27 (holidays, staff training and bank holidays). Edit in Routines > School holidays.
     'holidays': SCHOOL_2026_27,
+    # Wall layout: 'full' (today strip, now, next) or 'firstthen' (two big cards).
+    'settings': {'mode': 'full'},
+    # Cards chosen for particular days, e.g. {'2026-12-24': {'lib': 'home', 'label': "Grandma's"}}.
+    'dayCards': {},
     'today': {'date': '', 'routine': '', 'steps': [], 'done': 0, 'stepStarted': 0, 'autoLoaded': []},
 }
 
@@ -138,6 +142,11 @@ def migrate():
             DATA['holidays'] = json.loads(json.dumps(SCHOOL_2026_27))
         done.append('school-2026-27')
         save()
+    if 'tomorrow-card' not in done:
+        if 'bedtime' in DATA['routines']:
+            DATA['routines']['bedtime'].setdefault('tomorrow', True)
+        done.append('tomorrow-card')
+        save()
 
 def parse_day(s):
     return datetime.date.fromisoformat(s)
@@ -154,6 +163,14 @@ def routine_applies(r, d):
         return False
     w = r.get('when', 'always')
     return w == 'always' or (w == 'school') == is_school_day(d)
+
+def day_card(d):
+    """The card shown for a day after a routine with 'tomorrow' on: a chosen card, else school or home."""
+    c = DATA.get('dayCards', {}).get(d.isoformat())
+    if c and c.get('lib') in DATA['library']:
+        return {'date': d.isoformat(), 'lib': c['lib'], 'label': c.get('label') or DATA['library'][c['lib']]['label'], 'auto': False}
+    school = is_school_day(d)
+    return {'date': d.isoformat(), 'lib': 'school' if school else 'home', 'label': 'school' if school else 'home day', 'auto': True}
 
 def save(bump=True):
     if bump:
@@ -213,7 +230,8 @@ def current():
     return {'routine': r.get('name', ''), 'step': d, 'total': len(steps),
             'all_done': bool(steps) and d >= len(steps), 'now': info(d), 'next': info(d + 1),
             'state': (info(d) or {}).get('label') or ('all done' if steps else 'idle'),
-            'school_day': is_school_day(now().date())}
+            'school_day': is_school_day(now().date()),
+            'tomorrow': day_card(now().date() + datetime.timedelta(days=1))}
 
 def save_image(data_url, name):
     m = re.match(r'data:image/(jpeg|png|webp);base64,(.+)', data_url or '', re.S)
@@ -382,8 +400,29 @@ class H(BaseHTTPRequestHandler):
             r['steps'] = [s for s in b.get('steps', r.get('steps', [])) if s in L]
             w = b.get('when', r.get('when', 'always'))
             r['when'] = w if w in ('always', 'school', 'holiday') else 'always'
+            r['tomorrow'] = bool(b.get('tomorrow', r.get('tomorrow', False)))
             R[rid] = r
             return {'ok': True, 'id': rid}
+        if p == '/api/settings':
+            m = b.get('mode')
+            if m not in ('full', 'firstthen'):
+                raise ValueError('mode must be full or firstthen')
+            DATA.setdefault('settings', {})['mode'] = m
+            return {'ok': True}
+        if p == '/api/daycard':
+            # {date, lib, label?} chooses the card for a day; {date, clear: true} goes back to automatic.
+            d = parse_day(b.get('date') or (now().date() + datetime.timedelta(days=1)).isoformat()).isoformat()
+            cards = DATA.setdefault('dayCards', {})
+            if b.get('clear'):
+                cards.pop(d, None)
+            else:
+                if b.get('lib') not in L:
+                    raise ValueError('unknown activity')
+                cards[d] = {'lib': b['lib'], 'label': (b.get('label') or '').strip()[:40]}
+            today = now().date().isoformat()
+            for k in [k for k in cards if k < today]:
+                del cards[k]
+            return {'ok': True}
         if p == '/api/holidays/save':
             out = []
             for h in b.get('holidays', []):

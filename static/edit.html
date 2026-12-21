@@ -107,18 +107,32 @@ function drawToday() {
   else h += '<div class="panel">' + st.map(function (s, i) {
     var it = lib(s.lib), cls = i < t.done ? 'isdone' : i === t.done ? 'now' : '';
     return '<div class="row ' + cls + '"><button style="all:unset;display:flex;gap:10px;align-items:center;flex:1;min-width:0" data-goto="' + i + '" aria-label="Make ' + esc(s.label || it.label) + ' the current step">' +
-      card(it, { label: s.label }) + '<div class="txt"><div class="nm">' + esc(s.label || it.label) + '</div><div class="mt">' + (i < t.done ? 'Done · ' : i === t.done ? 'Now · ' : '') + m + (it.min ? ' · ' + it.min + ' min' : '') + '</div></div></button>' +
+      card(it, { label: s.label }) + '<div class="txt"><div class="nm">' + esc(s.label || it.label) + '</div><div class="mt">' + (i < t.done ? 'Done' : i === t.done ? 'Now' : 'Step ' + (i + 1)) + '</div></div></button>' +
       '<button class="sq" data-mv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-mv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-rm="' + i + '" aria-label="Remove">✕</button></div>';
   }).join('') + '</div>';
   h += '<div class="btns"><button class="btn pri" data-act="add">+ Add activity</button><button class="btn chg" data-act="change">+ Change card</button></div>';
   if (st.length) h += '<div class="btns"><button class="btn" data-act="back">◀ Back a step</button><button class="btn" data-act="fin">Finished ▶</button></div><div class="btns"><button class="btn danger" data-act="clear">Clear the wall</button></div>';
   h += '<div class="note">Changes show on the wall within 2 seconds. Today only: the routine itself stays the same. Tap a step to make it the current one.</div>';
+  var mode = (D.settings || {}).mode || 'full';
+  h += '<label class="f" style="margin-top:14px">Wall view</label><div class="days"><button class="' + (mode === 'full' ? 'on' : '') + '" data-mode="full">Full day</button><button class="' + (mode === 'firstthen' ? 'on' : '') + '" data-mode="firstthen">First / Then</button></div>';
+  var tm = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), dc = dayCardFor(tm), FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  h += '<label class="f" style="margin-top:14px">Tomorrow card</label><div class="panel"><div class="row">' + card(dc.item, { label: dc.label }) +
+    '<div class="txt"><div class="nm">' + FULL[tm.getDay()] + ': ' + esc(dc.label) + '</div><div class="mt">' + (dc.auto ? 'Automatic (school or home day)' : 'Chosen by you') + '</div></div></div></div>' +
+    '<div class="btns"><button class="btn" data-act="tmpick">Choose a card</button>' + (dc.auto ? '' : '<button class="btn" data-act="tmauto">Back to automatic</button>') + '</div>' +
+    '<div class="note">Shown on the wall when Bedtime is finished, so he knows what the next day holds.</div>';
   $('main').innerHTML = h;
+}
+
+function dayCardFor(d) {
+  var c = (D.dayCards || {})[isoDay(d)];
+  if (c && D.library[c.lib]) return { item: D.library[c.lib], label: c.label || D.library[c.lib].label, auto: false };
+  var school = isSchoolDay(d, D.holidays);
+  return { item: lib(school ? 'school' : 'home'), label: school ? 'school' : 'home day', auto: true };
 }
 
 function drawLibrary() {
   $('title').textContent = ui.pick ? 'Pick an activity' : 'Library';
-  $('sub').textContent = ui.pick ? 'Tap one to add it' + (ui.pick === 'today' ? ' to the end of today' : ' to the routine') : Object.keys(D.library).length + ' activities · add your own photos';
+  $('sub').textContent = ui.pick ? (ui.pick === 'tomorrow' ? "Tap the card for tomorrow" : 'Tap one to add it' + (ui.pick === 'today' ? ' to the end of today' : ' to the routine')) : Object.keys(D.library).length + ' activities · add your own photos';
   var cats = ['All'].concat(D.cats), q = ui.q.toLowerCase();
   var ids = Object.keys(D.library).filter(function (id) { var it = D.library[id]; return (ui.cat === 'All' || it.cat === ui.cat) && (!q || it.label.toLowerCase().indexOf(q) >= 0); })
     .sort(function (a, b) { return D.library[a].label.localeCompare(D.library[b].label); });
@@ -161,8 +175,9 @@ function drawRoutineEdit() {
     '<div><label class="f" for="rs">Starts on the wall at</label><input type="time" id="rs" value="' + esc(r.start) + '"></div>' +
     '<div><label class="f">On these days</label><div class="days">' + DAYS.map(function (d, i) { return '<button class="' + (r.days.indexOf(i) >= 0 ? 'on' : '') + '" data-day="' + i + '">' + d + '</button>'; }).join('') + '</div></div>' +
     '<div><label class="f">Runs on</label><div class="days">' + Object.keys(WHEN).map(function (k) { return '<button class="' + ((r.when || 'always') === k ? 'on' : '') + '" data-when="' + k + '">' + WHEN[k] + '</button>'; }).join('') + '</div></div>' +
+    '<div><label class="f">When finished, show tomorrow\'s card</label><div class="days"><button class="' + (r.tomorrow ? 'on' : '') + '" data-tmr="1">Yes</button><button class="' + (r.tomorrow ? '' : 'on') + '" data-tmr="0">No</button></div></div>' +
     '<label class="f">Steps</label><div class="panel">' + (r.steps.length ? r.steps.map(function (s, i) {
-      var it = lib(s); return '<div class="row">' + card(it) + '<div class="txt"><div class="nm">' + esc(it.label) + '</div><div class="mt">' + (it.min ? it.min + ' min' : 'no timer') + '</div></div>' +
+      var it = lib(s); return '<div class="row">' + card(it) + '<div class="txt"><div class="nm">' + esc(it.label) + '</div><div class="mt">' + esc(it.cat) + '</div></div>' +
         '<button class="sq" data-rmv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-rmv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-rrm="' + i + '" aria-label="Remove">✕</button></div>';
     }).join('') : '<div class="empty">No steps yet</div>') + '</div>' +
     '<button class="btn" data-act="radd">+ Add activity</button>' +
@@ -223,8 +238,11 @@ document.addEventListener('click', function (e) {
   if (ds.mv) { var p = ds.mv.split(',').map(Number), st = steps(), j = p[0] + p[1]; if (j < 0 || j >= st.length) return; var tmp = st[p[0]]; st[p[0]] = st[j]; st[j] = tmp; return saveSteps(st); }
   if (ds.rm) { var st2 = steps(), i = +ds.rm; st2.splice(i, 1); return saveSteps(st2, D.today.done > i ? D.today.done - 1 : Math.min(D.today.done, st2.length)); }
   if (ds.cat) { ui.cat = ds.cat; return drawLibrary(); }
+  if (ds.item && ui.pick === 'tomorrow') { var td = new Date(); td = new Date(td.getFullYear(), td.getMonth(), td.getDate() + 1); ui.pick = null; ui.tab = 'today'; return post('/api/daycard', { date: isoDay(td), lib: ds.item }, 'Tomorrow card set'); }
   if (ds.item) { if (ui.pick === 'routine') { ui.routine.steps.push(ds.item); ui.pick = null; return draw(); } if (ui.pick === 'today') return addPicked(ds.item); return openItem(ds.item); }
-  if (ds.edit) { var r = D.routines[ds.edit]; ui.routine = { id: ds.edit, name: r.name, start: r.start, days: r.days.slice(), steps: r.steps.slice(), when: r.when || 'always' }; return draw(); }
+  if (ds.edit) { var r = D.routines[ds.edit]; ui.routine = { id: ds.edit, name: r.name, start: r.start, days: r.days.slice(), steps: r.steps.slice(), when: r.when || 'always', tomorrow: !!r.tomorrow }; return draw(); }
+  if (ds.tmr) { ui.routine.tomorrow = ds.tmr === '1'; return draw(); }
+  if (ds.mode) return post('/api/settings', { mode: ds.mode }, ds.mode === 'firstthen' ? 'Wall shows First / Then' : 'Wall shows the full day');
   if (ds.when) { ui.routine.when = ds.when; return draw(); }
   if (ds.hrm) { var hl = (D.holidays || []).slice(), gone = hl.splice(+ds.hrm, 1)[0]; if (!confirm('Remove ' + gone.name + '?')) return; return api('/api/holidays/save', { holidays: hl }).then(function () { toast('Removed'); return refresh(); }).catch(fail); }
   if (ds.day) { var dd = +ds.day, days = ui.routine.days, k = days.indexOf(dd); if (k >= 0) days.splice(k, 1); else days.push(dd); return draw(); }
@@ -232,6 +250,8 @@ document.addEventListener('click', function (e) {
   if (ds.rrm) { ui.routine.steps.splice(+ds.rrm, 1); return draw(); }
   var a = ds.act;
   if (a === 'add') { ui.pick = 'today'; ui.tab = 'library'; return draw(); }
+  if (a === 'tmpick') { ui.pick = 'tomorrow'; ui.tab = 'library'; return draw(); }
+  if (a === 'tmauto') { var ta = new Date(); ta = new Date(ta.getFullYear(), ta.getMonth(), ta.getDate() + 1); return post('/api/daycard', { date: isoDay(ta), clear: true }, 'Back to automatic'); }
   if (a === 'cancelpick') { var back = ui.pick === 'routine'; ui.pick = null; if (!back) ui.tab = 'today'; return draw(); }
   if (a === 'change') {
     var txt = prompt('What is changing? (shown on the card)', 'something different'); if (txt === null) return;
@@ -241,7 +261,7 @@ document.addEventListener('click', function (e) {
   if (a === 'fin') return post('/api/today/finish', {});
   if (a === 'clear') { if (confirm('Clear today from the wall?')) return post('/api/today/clear', {}, 'Cleared'); return; }
   if (a === 'newitem') return openItem(null);
-  if (a === 'newroutine') { ui.routine = { id: null, name: '', start: '', days: [], steps: [], when: 'always' }; return draw(); }
+  if (a === 'newroutine') { ui.routine = { id: null, name: '', start: '', days: [], steps: [], when: 'always', tomorrow: false }; return draw(); }
   if (a === 'hadd') {
     var hs = $('hs').value, he = $('he').value || hs; if (!hs) return toast('Pick the first day');
     var nh = (D.holidays || []).concat([{ name: $('hn').value.trim() || 'Holiday', start: hs, end: he }]);
