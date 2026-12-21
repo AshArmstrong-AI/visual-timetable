@@ -29,6 +29,28 @@ def lib(label, cat, minutes, icon):
 HOLIDAY_MORNING = {'name': 'Holiday morning', 'start': '07:30', 'days': [0, 1, 2, 3, 4], 'when': 'holiday',
                    'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'play', 'snack']}
 
+NORFOLK_2026_27 = [
+    {'name': 'Christmas', 'start': '2026-12-19', 'end': '2027-01-04'},
+    {'name': 'February half term', 'start': '2027-02-13', 'end': '2027-02-21'},
+    {'name': 'Easter', 'start': '2027-03-26', 'end': '2027-04-12'},
+    {'name': 'May bank holiday', 'start': '2027-05-03', 'end': '2027-05-03'},
+    {'name': 'May half term', 'start': '2027-05-29', 'end': '2027-06-06'},
+    {'name': 'Summer', 'start': '2027-07-22', 'end': '2027-09-03'},
+]
+
+SCHOOL_2026_27 = [
+    {'name': 'INSET days', 'start': '2026-09-01', 'end': '2026-09-02'},
+    {'name': 'October half term', 'start': '2026-10-19', 'end': '2026-10-30'},
+    {'name': 'Christmas', 'start': '2026-12-21', 'end': '2027-01-01'},
+    {'name': 'INSET day', 'start': '2027-01-04', 'end': '2027-01-04'},
+    {'name': 'February half term', 'start': '2027-02-15', 'end': '2027-02-19'},
+    {'name': 'Easter', 'start': '2027-03-26', 'end': '2027-04-09'},
+    {'name': 'May bank holiday', 'start': '2027-05-03', 'end': '2027-05-03'},
+    {'name': 'May half term', 'start': '2027-05-31', 'end': '2027-06-04'},
+    {'name': 'INSET day', 'start': '2027-07-23', 'end': '2027-07-23'},
+    {'name': 'Summer', 'start': '2027-07-26', 'end': '2027-08-31'},
+]
+
 DEFAULT = {
     'version': 1,
     'library': {
@@ -79,16 +101,9 @@ DEFAULT = {
                             'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'park', 'snack']},
         'holiday_morning': HOLIDAY_MORNING,
     },
-    # School holidays: no school routines on these days. Norfolk County Council 2026-27
-    # dates; add the school's INSET days in the editor (Routines > School holidays).
-    'holidays': [
-        {'name': 'Christmas', 'start': '2026-12-19', 'end': '2027-01-04'},
-        {'name': 'February half term', 'start': '2027-02-13', 'end': '2027-02-21'},
-        {'name': 'Easter', 'start': '2027-03-26', 'end': '2027-04-12'},
-        {'name': 'May bank holiday', 'start': '2027-05-03', 'end': '2027-05-03'},
-        {'name': 'May half term', 'start': '2027-05-29', 'end': '2027-06-06'},
-        {'name': 'Summer', 'start': '2027-07-22', 'end': '2027-09-03'},
-    ],
+    # School holidays: no school routines on these days. the school School
+    # calendar 2026-27 (holidays, staff training and bank holidays). Edit in Routines > School holidays.
+    'holidays': SCHOOL_2026_27,
     'today': {'date': '', 'routine': '', 'steps': [], 'done': 0, 'stepStarted': 0, 'autoLoaded': []},
 }
 
@@ -116,6 +131,12 @@ def migrate():
         if 'holiday_morning' not in DATA['routines']:
             DATA['routines']['holiday_morning'] = json.loads(json.dumps(HOLIDAY_MORNING))
         done.append('when')
+        save()
+    if 'school-2026-27' not in done:
+        # Swap the council dates for the school's own, unless the list was already edited.
+        if DATA.get('holidays') in (None, [], NORFOLK_2026_27):
+            DATA['holidays'] = json.loads(json.dumps(SCHOOL_2026_27))
+        done.append('school-2026-27')
         save()
 
 def parse_day(s):
