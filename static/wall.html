@@ -86,9 +86,8 @@ function nextRoutine(n) {
   var best = null;
   for (var add = 0; add < 7 && !best; add++) {
     var day = new Date(n.getFullYear(), n.getMonth(), n.getDate() + add), cur = add === 0 ? hhmm(n) : '00:00';
-    Object.keys(D.routines).forEach(function (id) {
-      var r = D.routines[id];
-      if (r.start && routineApplies(r, day, D.holidays) && r.start > cur && (!best || r.start < best.start)) best = { name: r.name, start: r.start, day: add };
+    dayRoutines(day, D).forEach(function (r) {
+      if (r.start && r.start > cur && (!best || r.start < best.start)) best = { name: r.name, start: r.start, day: add };
     });
   }
   return best;
@@ -117,7 +116,7 @@ function render() {
     var key = 'idle' + all + hhmm(n) + (nr && nr.name);
     if (all) {
       strip.innerHTML = steps.map(function (s) { return card(item(s), { label: s.label, cls: 'done', tick: true }); }).join('');
-      var rt = D.routines[t.routine];
+      var tp = t.date ? ((D.plans || {})[t.date] || {}) : {}, rt = D.routines[t.routine] || (tp.extra || {})[t.routine];
       if (rt && rt.tomorrow && t.date) {
         // After a routine like Bedtime: show what the next day is, named by its weekday so it stays right after midnight.
         var p = t.date.split('-'), nd = new Date(+p[0], +p[1] - 1, +p[2] + 1), dc = dayCard(nd);

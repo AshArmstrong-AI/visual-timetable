@@ -40,3 +40,19 @@ function routineApplies(r, d, holidays) {
   if ((r.days || []).indexOf((d.getDay() + 6) % 7) < 0) return false;
   var w = r.when || 'always'; return w === 'always' || (w === 'school') === isSchoolDay(d, holidays);
 }
+
+// What runs on day d once plans are counted: usual routines that apply (unless skipped or changed) and that day's specials.
+// Returns [{id, name, start, steps, tomorrow, changed, special}] sorted by start time.
+function dayRoutines(d, data) {
+  var pl = (data.plans || {})[isoDay(d)] || {}, ov = pl.routines || {}, out = [];
+  Object.keys(data.routines).forEach(function (id) {
+    var r = data.routines[id], o = ov[id] || {};
+    if (!routineApplies(r, d, data.holidays) || o.skip) return;
+    out.push({ id: id, name: r.name, start: r.start || '', steps: o.steps || r.steps, tomorrow: !!r.tomorrow, changed: !!o.steps, special: false });
+  });
+  Object.keys(pl.extra || {}).forEach(function (id) {
+    var x = pl.extra[id];
+    out.push({ id: id, name: x.name, start: x.start || '', steps: x.steps || [], tomorrow: !!x.tomorrow, changed: false, special: true });
+  });
+  return out.sort(function (a, b) { return (a.start || '99') < (b.start || '99') ? -1 : 1; });
+}

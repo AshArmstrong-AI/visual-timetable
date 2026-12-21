@@ -109,6 +109,9 @@ DEFAULT = {
     'settings': {'mode': 'full'},
     # Cards chosen for particular days, e.g. {'2026-12-24': {'lib': 'home', 'label': "Grandma's"}}.
     'dayCards': {},
+    # Plans for particular days, made ahead: {'2026-12-24': {'routines': {rid: {'steps': [...]} | {'skip': True}},
+    #   'extra': {xid: {'name', 'start', 'steps'}}}}. Anything not planned uses the usual routines.
+    'plans': {},
     'today': {'date': '', 'routine': '', 'steps': [], 'done': 0, 'stepStarted': 0, 'autoLoaded': []},
 }
 
@@ -181,6 +184,14 @@ def day_card(d):
     school = is_school_day(d)
     return {'date': d.isoformat(), 'lib': 'school' if school else 'home', 'label': 'school' if school else 'home day', 'auto': True}
 
+def tidy_plans():
+    """Drop plans for days that have gone, and empty ones."""
+    today = now().date().isoformat(); plans = DATA.setdefault('plans', {})
+    for k in list(plans):
+        pl = plans[k]
+        if k < today or not (pl.get('routines') or pl.get('extra')):
+            del plans[k]
+
 def save(bump=True):
     if bump:
         DATA['version'] = DATA.get('version', 0) + 1
@@ -192,12 +203,42 @@ def save(bump=True):
 def new_id(prefix='a'):
     return prefix + '_' + uuid.uuid4().hex[:8]
 
-def load_routine(rid):
+def plan_for(d):
+    return DATA.get('plans', {}).get(d.isoformat() if hasattr(d, 'isoformat') else d, {})
+
+def routine_on(rid, d):
+    """The routine as it will run on day d: its plan for that day if one was made, else the usual one."""
+    pl = plan_for(d)
+    x = pl.get('extra', {}).get(rid)
+    if x:
+        return {'name': x['name'], 'start': x.get('start', ''), 'steps': x.get('steps', []), 'tomorrow': bool(x.get('tomorrow')), 'extra': True}
     r = DATA['routines'].get(rid)
+    if not r:
+        return None
+    o = pl.get('routines', {}).get(rid, {})
+    if o.get('skip'):
+        return None
+    return dict(r, steps=o['steps']) if 'steps' in o else r
+
+def routines_for_day(d):
+    """[(start, rid)] that run on day d: the usual ones that apply (unless skipped) and that day's specials."""
+    pl = plan_for(d); out = []
+    for rid, r in DATA['routines'].items():
+        if routine_applies(r, d) and not pl.get('routines', {}).get(rid, {}).get('skip') and r.get('start'):
+            out.append((r['start'], rid))
+    for xid, x in pl.get('extra', {}).items():
+        if x.get('start'):
+            out.append((x['start'], xid))
+    return sorted(out)
+
+def load_routine(rid):
+    r = routine_on(rid, now().date())
+    if not r:
+        r = DATA['routines'].get(rid)
     if not r:
         return False
     t = DATA['today']
-    t.update({'date': now().date().isoformat(), 'routine': rid,
+    t.update({'date': now().date().isoformat(), 'routine': rid, 'routineName': r['name'],
               'steps': [{'lib': s} for s in r['steps'] if s in DATA['library']],
               'done': 0, 'stepStarted': time.time()})
     return True
@@ -211,9 +252,7 @@ def scheduler():
                 t = DATA['today']
                 if t.get('autoDate') != today:
                     t['autoDate'] = today; t['autoLoaded'] = []
-                due = [(r['start'], rid) for rid, r in DATA['routines'].items()
-                       if routine_applies(r, n.date()) and r.get('start') and r['start'] <= hm
-                       and rid not in t['autoLoaded']]
+                due = [(st, rid) for st, rid in routines_for_day(n.date()) if st <= hm and rid not in t['autoLoaded']]
                 if due:
                     due.sort()
                     for _, rid in due:
@@ -236,7 +275,7 @@ def current():
             return {'id': s['lib'], 'label': s.get('label') or item.get('label', ''), 'cat': item.get('cat', '')}
         return None
     r = DATA['routines'].get(t.get('routine'), {})
-    return {'routine': r.get('name', ''), 'step': d, 'total': len(steps),
+    return {'routine': t.get('routineName') or r.get('name', ''), 'step': d, 'total': len(steps),
             'all_done': bool(steps) and d >= len(steps), 'now': info(d), 'next': info(d + 1),
             'state': (info(d) or {}).get('label') or ('all done' if steps else 'idle'),
             'school_day': is_school_day(now().date()),
@@ -441,6 +480,38 @@ class H(BaseHTTPRequestHandler):
                 out.append({'name': (h.get('name') or 'Holiday').strip()[:40],
                             'start': a.isoformat(), 'end': z.isoformat()})
             DATA['holidays'] = sorted(out, key=lambda h: h['start'])
+            return {'ok': True}
+        if p == '/api/plan/routine':
+            # {date, id, steps} changes a usual routine for that day; {skip: true} leaves it out; {reset: true} goes back.
+            d = parse_day(b.get('date', '')).isoformat(); rid = b.get('id')
+            if rid not in R:
+                raise ValueError('unknown routine')
+            pl = DATA.setdefault('plans', {}).setdefault(d, {})
+            rs = pl.setdefault('routines', {})
+            if b.get('reset'):
+                rs.pop(rid, None)
+            elif b.get('skip'):
+                rs[rid] = {'skip': True}
+            else:
+                rs[rid] = {'steps': [x for x in b.get('steps', []) if x in L]}
+            tidy_plans()
+            return {'ok': True}
+        if p == '/api/plan/extra':
+            # {date, id?, name, start, steps, tomorrow?} adds or changes something special for that day.
+            d = parse_day(b.get('date', '')).isoformat()
+            pl = DATA.setdefault('plans', {}).setdefault(d, {})
+            ex = pl.setdefault('extra', {})
+            xid = b.get('id') or new_id('x')
+            st = b.get('start', '')
+            ex[xid] = {'name': (b.get('name') or 'Special day').strip()[:40],
+                       'start': st if re.match(r'^([01]\d|2[0-3]):[0-5]\d$', st or '') else '',
+                       'steps': [x for x in b.get('steps', []) if x in L], 'tomorrow': bool(b.get('tomorrow'))}
+            tidy_plans()
+            return {'ok': True, 'id': xid}
+        if p == '/api/plan/extra/delete':
+            d = parse_day(b.get('date', '')).isoformat()
+            DATA.get('plans', {}).get(d, {}).get('extra', {}).pop(b.get('id'), None)
+            tidy_plans()
             return {'ok': True}
         if p == '/api/routine/delete':
             if b.get('id') not in R:

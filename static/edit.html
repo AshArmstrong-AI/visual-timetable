@@ -82,6 +82,18 @@ nav svg { width: 24px; height: 24px; }
 .picker input[type=search] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #DDD5C7; font: inherit; margin-bottom: 8px; }
 .picker .row2 { display: flex; gap: 6px; } .picker .row2 input { flex: 1; margin: 0; } .picker .row2 .btn { flex: 0 0 auto; width: auto; padding: 0 16px; }
 .picker .hint { font-size: 12.5px; color: #777; margin: 6px 0 8px; }
+.daystrip { padding: 2px 0 6px; }
+.dchip { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 56px; padding: 6px 10px; border-radius: 14px; position: relative; }
+.dchip span { font-size: 11px; font-weight: 600; opacity: .8; }
+.dchip b { font-size: 18px; }
+.dchip i { position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #D4A02A; }
+.dayhead { padding: 2px 4px; }
+.dayhead .nm { font-family: Andika, sans-serif; font-size: 22px; font-weight: 700; }
+.rcard .tag { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 3px 9px; background: #EFE9DE; color: #5A554C; }
+.rcard .tag.ch { background: #E3F1EC; color: #235C51; }
+.rcard .tag.sp { background: #FBF0D2; color: #7A5A0E; }
+.rcard.special { border-color: #E8C766; }
+.rcard.changed { border-color: #8CC7B8; }
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #FFFFFF; padding: 10px 16px; border-radius: 99px; font-size: 14px; z-index: 20; }
 </style>
 </head>
@@ -95,9 +107,9 @@ nav svg { width: 24px; height: 24px; }
 <script src="/static/common.js"></script>
 <script>
 var WHEN = { always: 'Every chosen day', school: 'School days only', holiday: 'Holidays only' };
-var D = null, ui = { tab: 'today', cat: 'All', q: '', pick: null, routine: null };
+var D = null, ui = { tab: 'today', cat: 'All', q: '', pick: null, routine: null, planDate: null, planEdit: null };
 var $ = function (id) { return document.getElementById(id); };
-var NAV = { today: ['Today', 'M4 6h16M4 12h16M4 18h10'], library: ['Library', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], routines: ['Routines', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'] };
+var NAV = { today: ['Today', 'M4 6h16M4 12h16M4 18h10'], library: ['Library', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], routines: ['Routines', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'], plan: ['Plan ahead', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3v3H8z'] };
 
 function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
 function fail(e) { toast(e.message || 'Something went wrong'); }
@@ -112,16 +124,19 @@ function saveSteps(st, done) { return post('/api/today/steps', { steps: st, done
 function draw() {
   if (!D) return;
   var n = $('nav'); n.innerHTML = Object.keys(NAV).map(function (k) {
-    return '<button class="' + (ui.tab === k && !ui.routine ? 'on' : '') + '" data-tab="' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + NAV[k][1] + '"/></svg>' + NAV[k][0] + '</button>';
+    return '<button class="' + (ui.tab === k && !ui.routine && !ui.planEdit ? 'on' : '') + '" data-tab="' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + NAV[k][1] + '"/></svg>' + NAV[k][0] + '</button>';
   }).join('');
   if (ui.routine) return drawRoutineEdit();
-  ({ today: drawToday, library: drawLibrary, routines: drawRoutines })[ui.tab]();
+  if (ui.planEdit) return drawPlanEdit();
+  ({ today: drawToday, library: drawLibrary, routines: drawRoutines, plan: drawPlan })[ui.tab]();
 }
 
 function drawToday() {
   var t = D.today, r = D.routines[t.routine], st = t.steps, d = new Date();
-  $('title').textContent = 'Today'; $('sub').textContent = DAYS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' · ' + (r ? r.name : 'no routine loaded');
-  var h = '<div class="chips">' + Object.keys(D.routines).map(function (id) { return '<button class="chip' + (id === t.routine ? ' on' : '') + '" data-load="' + id + '">' + esc(D.routines[id].name) + '</button>'; }).join('') + '</div>';
+  $('title').textContent = 'Today'; $('sub').textContent = DAYS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' · ' + (t.routineName || (r ? r.name : 'no routine loaded'));
+  var specials = dayRoutines(d, D).filter(function (x) { return x.special; });
+  var h = '<div class="chips">' + specials.map(function (x) { return '<button class="chip' + (x.id === t.routine ? ' on' : '') + '" data-load="' + x.id + '">★ ' + esc(x.name) + '</button>'; }).join('') +
+    Object.keys(D.routines).map(function (id) { return '<button class="chip' + (id === t.routine ? ' on' : '') + '" data-load="' + id + '">' + esc(D.routines[id].name) + '</button>'; }).join('') + '</div>';
   if (!st.length) h += '<div class="panel"><div class="empty">Nothing planned on the wall.<br>Tap a routine above, or add activities.</div></div>';
   else h += '<div class="panel">' + st.map(function (s, i) {
     var it = lib(s.lib), cls = i < t.done ? 'isdone' : i === t.done ? 'now' : '';
@@ -151,7 +166,7 @@ function dayCardFor(d) {
 
 function drawLibrary() {
   $('title').textContent = ui.pick ? 'Pick an activity' : 'Library';
-  $('sub').textContent = ui.pick ? (ui.pick === 'tomorrow' ? "Tap the card for tomorrow" : 'Tap one to add it' + (ui.pick === 'today' ? ' to the end of today' : ' to the routine')) : Object.keys(D.library).length + ' activities · add your own photos';
+  $('sub').textContent = ui.pick ? (ui.pick === 'tomorrow' || ui.pick === 'daycard' ? "Tap the card for that day" : 'Tap one to add it' + (ui.pick === 'today' ? ' to the end of today' : ui.pick === 'plan' ? ' to that day' : ' to the routine')) : Object.keys(D.library).length + ' activities · add your own photos';
   var cats = ['All'].concat(D.cats), q = ui.q.toLowerCase();
   var ids = Object.keys(D.library).filter(function (id) { var it = D.library[id]; return (ui.cat === 'All' || it.cat === ui.cat) && (!q || it.label.toLowerCase().indexOf(q) >= 0); })
     .sort(function (a, b) { return D.library[a].label.localeCompare(D.library[b].label); });
@@ -204,6 +219,66 @@ function drawRoutineEdit() {
     (r.id ? '<button class="btn danger" data-act="rdel">Delete routine</button>' : '');
   $('main').innerHTML = h;
   $('rn').oninput = function () { r.name = this.value; }; $('rs').oninput = function () { r.start = this.value; };
+}
+
+var FULLDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function dayFromIso(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function hasPlan(iso) { var pl = (D.plans || {})[iso]; return !!(pl && ((pl.extra && Object.keys(pl.extra).length) || (pl.routines && Object.keys(pl.routines).length))) || !!(D.dayCards || {})[iso]; }
+
+function drawPlan() {
+  var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+  if (!ui.planDate) ui.planDate = isoDay(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
+  var d = dayFromIso(ui.planDate), iso = ui.planDate, pl = (D.plans || {})[iso] || {}, ov = pl.routines || {};
+  $('title').textContent = 'Plan ahead'; $('sub').textContent = 'Make any day different. Days you leave alone use the usual routines.';
+  var h = '<div class="chips daystrip">';
+  for (var i = 0; i < 21; i++) {
+    var dd = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i), di = isoDay(dd);
+    h += '<button class="chip dchip' + (di === iso ? ' on' : '') + '" data-pday="' + di + '"><span>' + (i === 0 ? 'Today' : i === 1 ? 'Tmrw' : DAYS[(dd.getDay() + 6) % 7]) + '</span><b>' + dd.getDate() + '</b>' + (hasPlan(di) ? '<i></i>' : '') + '</button>';
+  }
+  h += '</div>';
+  var hol = holidayOn(d, D.holidays), kind = isSchoolDay(d, D.holidays) ? 'School day' : hol ? esc(hol.name) : 'Weekend';
+  h += '<div class="dayhead"><div class="nm">' + FULLDAY[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</div><div class="sub">' + kind + '</div></div>';
+  var list = dayRoutines(d, D);
+  var skipped = Object.keys(ov).filter(function (id) { return ov[id].skip && D.routines[id]; });
+  h += list.map(function (r) {
+    var tag = r.special ? '<span class="tag sp">Special</span>' : r.changed ? '<span class="tag ch">Changed for this day</span>' : '<span class="tag">Usual</span>';
+    var btns = r.special ? '<button class="chip" data-pedit="x:' + r.id + '">Edit</button><button class="chip" data-pdel="' + r.id + '">Remove</button>'
+      : '<button class="chip" data-pedit="r:' + r.id + '">Change</button>' + (r.changed ? '<button class="chip" data-preset="' + r.id + '">Back to usual</button>' : '<button class="chip" data-pskip="' + r.id + '">Not this day</button>');
+    return '<div class="rcard' + (r.special ? ' special' : r.changed ? ' changed' : '') + '"><div class="top"><div><div class="nm">' + esc(r.name) + '</div><div class="sub">' + (r.start || 'no start time') + ' · ' + r.steps.length + ' steps</div>' + tag + '</div>' +
+      '<div class="btns" style="flex:none;flex-wrap:wrap;justify-content:flex-end">' + btns + '</div></div>' +
+      '<div class="mini">' + r.steps.map(function (s) { return card(lib(s)); }).join('') + '</div></div>';
+  }).join('');
+  if (!list.length) h += '<div class="panel"><div class="empty">Nothing planned for this day yet.</div></div>';
+  if (skipped.length) h += '<div class="panel">' + skipped.map(function (id) {
+    return '<div class="row"><div class="txt"><div class="nm" style="text-decoration:line-through;opacity:.6">' + esc(D.routines[id].name) + '</div><div class="mt">Left out this day</div></div><button class="chip" data-preset="' + id + '">Put back</button></div>';
+  }).join('') + '</div>';
+  h += '<button class="btn pri" data-act="pnew">+ Add something special</button>';
+  var dc = dayCardFor(d), prev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  h += '<label class="f" style="margin-top:14px">Card for this day</label><div class="panel"><div class="row">' + card(dc.item, { label: dc.label }) +
+    '<div class="txt"><div class="nm">' + esc(dc.label) + '</div><div class="mt">' + (dc.auto ? 'Automatic (school or home day)' : 'Chosen by you') + '</div></div></div></div>' +
+    '<div class="btns"><button class="btn" data-act="pcard">Choose a card</button>' + (dc.auto ? '' : '<button class="btn" data-act="pcardauto">Back to automatic</button>') + '</div>' +
+    '<div class="note">Shown on ' + FULLDAY[prev.getDay()] + ' night after Bedtime, so he knows what ' + FULLDAY[d.getDay()] + ' holds.</div>';
+  $('main').innerHTML = h;
+  var on = document.querySelector('.dchip.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+function drawPlanEdit() {
+  var e = ui.planEdit, d = dayFromIso(e.date);
+  $('title').textContent = e.kind === 'x' ? (e.id ? 'Edit special' : 'Something special') : 'Change ' + e.name;
+  $('sub').textContent = 'Only for ' + FULLDAY[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '. Every other day stays the same.';
+  var h = '';
+  if (e.kind === 'x') h += '<div><label class="f" for="pn">Name</label><input type="text" id="pn" placeholder="e.g. Trip to Grandma\u2019s" value="' + esc(e.name) + '"></div>' +
+    '<div><label class="f" for="ps">Starts on the wall at</label><input type="time" id="ps" value="' + esc(e.start) + '"></div>' +
+    '<div><label class="f">When finished, show tomorrow\'s card</label><div class="days"><button class="' + (e.tomorrow ? 'on' : '') + '" data-ptmr="1">Yes</button><button class="' + (e.tomorrow ? '' : 'on') + '" data-ptmr="0">No</button></div></div>';
+  h += '<label class="f">Steps</label><div class="panel">' + (e.steps.length ? e.steps.map(function (s, i) {
+    var it = lib(s); return '<div class="row">' + card(it) + '<div class="txt"><div class="nm">' + esc(it.label) + '</div><div class="mt">' + esc(it.cat) + '</div></div>' +
+      '<button class="sq" data-pmv="' + i + ',-1" aria-label="Earlier">↑</button><button class="sq" data-pmv="' + i + ',1" aria-label="Later">↓</button><button class="sq x" data-prm="' + i + '" aria-label="Remove">✕</button></div>';
+  }).join('') : '<div class="empty">No steps yet</div>') + '</div>' +
+    '<button class="btn" data-act="padd">+ Add activity</button>' +
+    '<div class="btns"><button class="btn" data-act="pcancel">Cancel</button><button class="btn pri" data-act="psave">Save for this day</button></div>';
+  $('main').innerHTML = h;
+  if ($('pn')) { $('pn').oninput = function () { e.name = this.value; }; $('ps').oninput = function () { e.start = this.value; }; }
 }
 
 function openItem(id) {
@@ -268,18 +343,32 @@ function shrink(file, cb) {
 function addPicked(id) {
   if (ui.pick === 'today') { var st = steps(); st.push({ lib: id }); ui.pick = null; ui.tab = 'today'; saveSteps(st).then(function () { toast('Added to today'); }); }
   else if (ui.pick === 'routine') { ui.routine.steps.push(id); ui.pick = null; draw(); }
+  else if (ui.pick === 'plan') { ui.planEdit.steps.push(id); ui.pick = null; draw(); }
 }
 
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || b.closest('.sheet')) return;
   var ds = b.dataset;
-  if (ds.tab) { ui.tab = ds.tab; ui.pick = null; ui.routine = null; return draw(); }
-  if (ds.load) return post('/api/today/load', { routine: ds.load }, D.routines[ds.load].name + ' is on the wall').then(function () { ui.tab = 'today'; draw(); });
+  if (ds.tab) { ui.tab = ds.tab; ui.pick = null; ui.routine = null; ui.planEdit = null; return draw(); }
+  if (ds.pday) { ui.planDate = ds.pday; return draw(); }
+  if (ds.pedit) {
+    var kd = ds.pedit.slice(0, 1), pid = ds.pedit.slice(2), rr = dayRoutines(dayFromIso(ui.planDate), D).filter(function (x) { return x.id === pid; })[0];
+    ui.planEdit = { kind: kd, date: ui.planDate, id: pid, name: rr.name, start: rr.start, steps: rr.steps.slice(), tomorrow: rr.tomorrow }; return draw();
+  }
+  if (ds.pskip) return post('/api/plan/routine', { date: ui.planDate, id: ds.pskip, skip: true }, 'Left out that day');
+  if (ds.preset) return post('/api/plan/routine', { date: ui.planDate, id: ds.preset, reset: true }, 'Back to usual');
+  if (ds.pdel) { if (!confirm('Remove this special?')) return; return post('/api/plan/extra/delete', { date: ui.planDate, id: ds.pdel }, 'Removed'); }
+  if (ds.ptmr) { ui.planEdit.tomorrow = ds.ptmr === '1'; return draw(); }
+  if (ds.pmv) { var pq = ds.pmv.split(',').map(Number), ps = ui.planEdit.steps, pj = pq[0] + pq[1]; if (pj < 0 || pj >= ps.length) return; var pt = ps[pq[0]]; ps[pq[0]] = ps[pj]; ps[pj] = pt; return draw(); }
+  if (ds.prm) { ui.planEdit.steps.splice(+ds.prm, 1); return draw(); }
+  if (ds.load) return post('/api/today/load', { routine: ds.load }, (D.routines[ds.load] ? D.routines[ds.load].name : 'Today\u2019s special') + ' is on the wall').then(function () { ui.tab = 'today'; draw(); });
   if (ds.goto) return post('/api/today/goto', { index: +ds.goto });
   if (ds.mv) { var p = ds.mv.split(',').map(Number), st = steps(), j = p[0] + p[1]; if (j < 0 || j >= st.length) return; var tmp = st[p[0]]; st[p[0]] = st[j]; st[j] = tmp; return saveSteps(st); }
   if (ds.rm) { var st2 = steps(), i = +ds.rm; st2.splice(i, 1); return saveSteps(st2, D.today.done > i ? D.today.done - 1 : Math.min(D.today.done, st2.length)); }
   if (ds.cat) { ui.cat = ds.cat; return drawLibrary(); }
   if (ds.item && ui.pick === 'tomorrow') { var td = new Date(); td = new Date(td.getFullYear(), td.getMonth(), td.getDate() + 1); ui.pick = null; ui.tab = 'today'; return post('/api/daycard', { date: isoDay(td), lib: ds.item }, 'Tomorrow card set'); }
+  if (ds.item && ui.pick === 'daycard') { ui.pick = null; ui.tab = 'plan'; return post('/api/daycard', { date: ui.planDate, lib: ds.item }, 'Card chosen'); }
+  if (ds.item && ui.pick === 'plan') { ui.planEdit.steps.push(ds.item); ui.pick = null; return draw(); }
   if (ds.item) { if (ui.pick === 'routine') { ui.routine.steps.push(ds.item); ui.pick = null; return draw(); } if (ui.pick === 'today') return addPicked(ds.item); return openItem(ds.item); }
   if (ds.edit) { var r = D.routines[ds.edit]; ui.routine = { id: ds.edit, name: r.name, start: r.start, days: r.days.slice(), steps: r.steps.slice(), when: r.when || 'always', tomorrow: !!r.tomorrow }; return draw(); }
   if (ds.tmr) { ui.routine.tomorrow = ds.tmr === '1'; return draw(); }
@@ -293,7 +382,20 @@ document.addEventListener('click', function (e) {
   if (a === 'add') { ui.pick = 'today'; ui.tab = 'library'; return draw(); }
   if (a === 'tmpick') { ui.pick = 'tomorrow'; ui.tab = 'library'; return draw(); }
   if (a === 'tmauto') { var ta = new Date(); ta = new Date(ta.getFullYear(), ta.getMonth(), ta.getDate() + 1); return post('/api/daycard', { date: isoDay(ta), clear: true }, 'Back to automatic'); }
-  if (a === 'cancelpick') { var back = ui.pick === 'routine'; ui.pick = null; if (!back) ui.tab = 'today'; return draw(); }
+  if (a === 'cancelpick') { var back = ui.pick === 'routine' || ui.pick === 'plan'; var toPlan = ui.pick === 'daycard'; ui.pick = null; if (toPlan) ui.tab = 'plan'; else if (!back) ui.tab = 'today'; return draw(); }
+  if (a === 'pnew') { ui.planEdit = { kind: 'x', date: ui.planDate, id: null, name: '', start: '', steps: [], tomorrow: false }; return draw(); }
+  if (a === 'padd') { ui.pick = 'plan'; ui.tab = 'library'; var keepP = ui.planEdit; ui.planEdit = null; drawLibrary(); ui.planEdit = keepP; return; }
+  if (a === 'pcancel') { ui.planEdit = null; ui.tab = 'plan'; return draw(); }
+  if (a === 'psave') {
+    var E = ui.planEdit;
+    if (E.kind === 'x' && !E.name.trim()) return toast('Give it a name');
+    if (E.kind === 'x' && !E.start) return toast('Pick a start time');
+    var req = E.kind === 'x' ? api('/api/plan/extra', { date: E.date, id: E.id, name: E.name, start: E.start, steps: E.steps, tomorrow: E.tomorrow })
+                             : api('/api/plan/routine', { date: E.date, id: E.id, steps: E.steps });
+    return req.then(function () { ui.planEdit = null; ui.tab = 'plan'; toast('Saved for that day'); return refresh(); }).catch(fail);
+  }
+  if (a === 'pcard') { ui.pick = 'daycard'; ui.tab = 'library'; return draw(); }
+  if (a === 'pcardauto') return post('/api/daycard', { date: ui.planDate, clear: true }, 'Back to automatic');
   if (a === 'change') {
     var txt = prompt('What is changing? (shown on the card)', 'something different'); if (txt === null) return;
     var st3 = steps(); st3.splice(Math.min(D.today.done + 1, st3.length), 0, { lib: 'change', label: txt.trim() || 'something different' }); return saveSteps(st3).then(function () { toast('Change card added next'); });
@@ -323,7 +425,7 @@ if (/[?&]from=wall/.test(location.search)) {
   ['click', 'touchstart', 'keydown', 'input'].forEach(function (ev) { document.addEventListener(ev, function () { idleAt = Date.now(); }, true); });
   setInterval(function () { if (Date.now() - idleAt > 180000) location.href = '/wall'; }, 10000);
 }
-refresh(); setInterval(function () { if (!$('sheet').innerHTML && !ui.routine && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) refresh(); }, 5000);
+refresh(); setInterval(function () { if (!$('sheet').innerHTML && !ui.routine && !ui.planEdit && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) refresh(); }, 5000);
 </script>
 </body>
 </html>
