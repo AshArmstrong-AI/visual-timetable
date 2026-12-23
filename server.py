@@ -279,7 +279,19 @@ def current():
             'all_done': bool(steps) and d >= len(steps), 'now': info(d), 'next': info(d + 1),
             'state': (info(d) or {}).get('label') or ('all done' if steps else 'idle'),
             'school_day': is_school_day(now().date()),
-            'tomorrow': day_card(now().date() + datetime.timedelta(days=1))}
+            'tomorrow': day_card(now().date() + datetime.timedelta(days=1)), 'next_routine': next_routine()}
+
+def next_routine():
+    """The next routine to start by itself, within a week."""
+    n = now()
+    for add in range(7):
+        d = n.date() + datetime.timedelta(days=add)
+        for start, rid in routines_for_day(d):
+            if add or start > n.strftime('%H:%M'):
+                r = routine_on(rid, d)
+                if r:
+                    return {'name': r['name'], 'start': start, 'date': d.isoformat()}
+    return None
 
 def save_image(data_url, name):
     m = re.match(r'data:image/(jpeg|png|webp);base64,(.+)', data_url or '', re.S)
