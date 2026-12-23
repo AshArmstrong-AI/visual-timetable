@@ -49,6 +49,8 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 .hide { display: none !important; }
 #offline { position: fixed; left: 50%; bottom: 1vh; transform: translateX(-50%); background: #2B2A28; color: #FFFFFF; padding: 0.6vh 1.6vh; border-radius: 99px; font-size: 1.4vh; }
 @media (max-width: 480px) { .right .tod { display: none; } }  /* a folded phone: the days and the pencil fit, and the phone has its own clock */
+.days { flex: 1 1 0; min-width: 0; } .day { flex: 0 1 auto; min-width: 0; } .right { flex: none; }
+@media (max-aspect-ratio: 65/100) { header { gap: 1vh; } .day { border-width: 0.3vh; } .day.today { font-size: 1.9vh; flex-shrink: 0; } }
 </style>
 </head>
 <body>
@@ -102,6 +104,8 @@ function header(n) {
   document.getElementById('tod').innerHTML = (p === 'morning' ? SUN : p === 'afternoon' ? AFT : p === 'evening' ? EVE : NIGHT) + '<div><div class="w">' + p + '</div><div class="t">' + hhmm(n) + '</div></div>';
 }
 
+function finWord(w) { var b = document.getElementById('fin'); b.lastChild.textContent = w; b.setAttribute('aria-label', w === 'finished' ? 'Finished' : 'Show tomorrow'); }
+
 function render() {
   if (!D) return;
   var n = new Date(Date.now() + offset), t = D.today, L = D.library;
@@ -114,11 +118,13 @@ function render() {
   if (!steps.length || all) {
     strip.classList.toggle('hide', !all);
     var nr = nextRoutine(n), when = nr ? (nr.day === 0 ? 'at ' + nr.start : nr.day === 1 ? 'tomorrow at ' + nr.start : DAYS[(n.getDay() + 6 + nr.day) % 7] + ' at ' + nr.start) : '';
-    var key = 'idle' + all + hhmm(n) + (nr && nr.name);
+    var star = false, key = 'idle' + all + hhmm(n) + (nr && nr.name);
     if (all) {
       strip.innerHTML = steps.map(function (s) { return card(item(s), { label: s.label, cls: 'done', tick: true }); }).join('');
       var tp = t.date ? ((D.plans || {})[t.date] || {}) : {}, rt = D.routines[t.routine] || (tp.extra || {})[t.routine];
-      if (rt && rt.tomorrow && t.date) {
+      // The star always comes first. The next day follows when the button is pressed, or by itself after two quiet minutes.
+      star = !!(rt && rt.tomorrow && t.date) && t.star === true && n.getTime() - (t.stepStarted || 0) * 1000 < 120000;
+      if (rt && rt.tomorrow && t.date && !star) {
         // After a routine like Bedtime: show what the next day is, named by its weekday so it stays right after midnight.
         var p = t.date.split('-'), nd = new Date(+p[0], +p[1] - 1, +p[2] + 1), dc = dayCard(nd);
         nowEl.style.setProperty('--nfs', wordSize(dc.label.length));
@@ -131,9 +137,12 @@ function render() {
     } else {
       nowEl.innerHTML = '<div class="idle"><div class="clock">' + hhmm(n) + '</div><div class="msg">' + (nr ? esc(nr.name) + ' ' + when : '') + '</div></div>';
     }
-    next.classList.add('hide'); fin.classList.add('hide'); lastKey = key; return;
+    if (star) key += '|star';
+    if (key !== lastKey && (star || lastKey.indexOf('|star') > 0)) { nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop'); }
+    finWord(star ? 'tomorrow' : 'finished');
+    next.classList.add('hide'); fin.classList.toggle('hide', !star); lastKey = key; return;
   }
-  strip.classList.toggle('hide', ft); fin.classList.remove('hide');
+  strip.classList.toggle('hide', ft); fin.classList.remove('hide'); finWord('finished');
   strip.innerHTML = steps.map(function (s, i) { return card(item(s), { label: s.label, cls: i < done ? 'done' : i === done ? 'now' : '', tick: i < done }); }).join('');
   var cur = steps[done], ci = item(cur), nx = steps[done + 1], key = (ft ? 'ft' : 'full') + done + '|' + cur.lib + '|' + (cur.label || '') + '|' + steps.length + '|' + (nx ? nx.lib + (nx.label || '') : '');
   // No timers on the wall: the board shows what is happening now and next, and waits for Finished.

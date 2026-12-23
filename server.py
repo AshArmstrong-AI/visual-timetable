@@ -407,11 +407,14 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/today/finish':
             if t['done'] < len(t['steps']):
                 t['done'] += 1; t['stepStarted'] = time.time()
+                t['star'] = t['done'] >= len(t['steps'])      # the last step earns the star; the next press shows tomorrow
+            else:
+                t['star'] = False
             return {'ok': True}
         if p == '/api/today/back':
             t['done'] = max(0, t['done'] - 1); t['stepStarted'] = time.time(); return {'ok': True}
         if p == '/api/today/goto':
-            t['done'] = max(0, min(int(b.get('index', 0)), len(t['steps']))); t['stepStarted'] = time.time(); return {'ok': True}
+            t['done'] = max(0, min(int(b.get('index', 0)), len(t['steps']))); t['stepStarted'] = time.time(); t['star'] = bool(t['steps']) and t['done'] >= len(t['steps']); return {'ok': True}
         if p == '/api/today/load':
             if not load_routine(b.get('routine')):
                 raise ValueError('unknown routine')
@@ -423,7 +426,7 @@ class H(BaseHTTPRequestHandler):
             t['steps'] = [{'lib': s['lib'], **({'label': str(s['label'])[:40]} if s.get('label') else {})} for s in steps]
             nd = max(0, min(int(b.get('done', t['done'])), len(t['steps'])))
             if nd != t['done'] or not t.get('stepStarted'):
-                t['stepStarted'] = time.time()
+                t['stepStarted'] = time.time(); t['star'] = bool(t['steps']) and nd >= len(t['steps'])
             t['done'] = nd
             return {'ok': True}
         if p == '/api/library/save':

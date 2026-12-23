@@ -50,3 +50,5 @@ Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morn
 - Anyone on the home network (or your Tailscale network) can open the editor. Don't forward a router port to it.
 - Photos are resized on the phone to 640 pixels before upload.
 - Pictures: every picture is an original drawing in one consistent style (white figures with blank round heads, simple coloured objects). When editing an activity, **Choose a picture** shows the whole list with a search box; photos still work too.
+
+When a routine with "show tomorrow's card" on finishes, the wall shows the star first. The button then says *tomorrow*; pressing it, or two quiet minutes, brings up the next day's card.
