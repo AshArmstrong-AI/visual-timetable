@@ -48,6 +48,7 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 @keyframes pop { 0% { transform: scale(0.96); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
 .hide { display: none !important; }
 #offline { position: fixed; left: 50%; bottom: 1vh; transform: translateX(-50%); background: #2B2A28; color: #FFFFFF; padding: 0.6vh 1.6vh; border-radius: 99px; font-size: 1.4vh; }
+@media (max-width: 480px) { .right .tod { display: none; } }  /* a folded phone: the days and the pencil fit, and the phone has its own clock */
 </style>
 </head>
 <body>
