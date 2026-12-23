@@ -51,11 +51,15 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 @media (max-width: 480px) { .right .tod { display: none; } }  /* a folded phone: the days and the pencil fit, and the phone has its own clock */
 .days { flex: 1 1 0; min-width: 0; } .day { flex: 0 1 auto; min-width: 0; } .right { flex: none; }
 @media (max-aspect-ratio: 65/100) { header { gap: 1vh; } .day { border-width: 0.3vh; } .day.today { font-size: 1.9vh; flex-shrink: 0; } }
+button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+#pick { position: fixed; inset: 0; background: rgba(43,42,40,.55); display: grid; place-items: center; z-index: 5; } #pick.hide { display: none; }
+.pk { background: #F6F1E8; border-radius: 3vh; padding: 3vh; width: min(86vw, 62vh); max-height: 88vh; overflow-y: auto; display: grid; gap: 1.6vh; } .pk h2 { margin: 0; font-size: 3.4vh; } .pk p { font-size: 2.2vh; margin: 0; }
+.pk button { font: inherit; color: #2B2A28; background: #FFFFFF; border: 0.4vh solid #E07A2E; border-radius: 2vh; min-height: 9vh; padding: 1vh 2.4vh; display: flex; align-items: center; justify-content: space-between; gap: 2vh; text-align: left; cursor: pointer; } .pk b { font-size: 2.9vh; } .pk span { font-size: 1.9vh; color: #5A554C; } .pk .no { border-color: #C9C2B6; font-size: 2.4vh; min-height: 7vh; justify-content: center; }
 </style>
 </head>
 <body>
 <div id="app">
-  <header><div class="days" id="days"></div><div class="right"><div class="tod" id="tod"></div>
+  <header><div class="days" id="days"></div><div class="right"><button class="tod" id="tod" aria-label="Change the part of the day"></button>
     <a id="edit" href="/edit?from=wall" aria-label="Arrange the day"><svg viewBox="0 0 24 24" fill="none" stroke="#5A554C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></a></div></header>
   <div id="strip" aria-label="Today's steps"></div>
   <div id="now"></div>
@@ -63,6 +67,7 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
   <div id="next"></div>
   <button id="fin" aria-label="Finished"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="7"/><path d="M34 62l18 18 36-40" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span>finished</span></button>
 </div>
+<div id="pick" class="hide" role="dialog" aria-label="Change the part of the day"></div>
 <div id="offline" class="hide">Reconnecting…</div>
 <script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
@@ -104,24 +109,33 @@ function header(n) {
   document.getElementById('tod').innerHTML = (p === 'morning' ? SUN : p === 'afternoon' ? AFT : p === 'evening' ? EVE : NIGHT) + '<div><div class="w">' + p + '</div><div class="t">' + hhmm(n) + '</div></div>';
 }
 
-function finWord(w) { var b = document.getElementById('fin'); b.lastChild.textContent = w; b.setAttribute('aria-label', w === 'finished' ? 'Finished' : 'Show tomorrow'); }
+function routineOf(t) { var tp = t.date ? ((D.plans || {})[t.date] || {}) : {}; return D.routines[t.routine] || (tp.extra || {})[t.routine]; }
+/* Only sleep is left, and it is still night: sleep stays unticked, and the star and the next day's card are shown.
+   From 5 in the morning sleep is the step on the board, for him to finish himself. */
+function sleepLast(t, steps, done, n) {
+  if (steps.length < 2 || done !== steps.length - 1 || !t.date) return false;
+  var s = steps[done], rt = routineOf(t), w = s.label || (D.library[s.lib] || {}).label || '';
+  if (!rt || !rt.tomorrow || !(s.lib === 'sleep' || /\bsleep\b/i.test(w))) return false;
+  return t.date === isoDay(n) || n.getHours() < 5;
+}
+function finWord(w) { var b = document.getElementById('fin'); b.lastChild.textContent = w; b.setAttribute('aria-label', w === 'finished' ? 'Finished' : 'Show ' + w); }
 
 function render() {
   if (!D) return;
   var n = new Date(Date.now() + offset), t = D.today, L = D.library;
   header(n);
-  var steps = (t.steps || []).filter(function (s) { return L[s.lib]; }), done = t.done || 0, all = steps.length && done >= steps.length;
+  var steps = (t.steps || []).filter(function (s) { return L[s.lib]; }), done = t.done || 0, all = steps.length && done >= steps.length, night = !all && sleepLast(t, steps, done, n);
   var strip = document.getElementById('strip'), nowEl = document.getElementById('now'), next = document.getElementById('next'), fin = document.getElementById('fin'), then = document.getElementById('then');
   var item = function (s) { return L[s.lib]; }, ft = (D.settings || {}).mode === 'firstthen';
   document.getElementById('app').classList.toggle('ft', ft);
   then.classList.add('hide');
-  if (!steps.length || all) {
-    strip.classList.toggle('hide', !all);
+  if (!steps.length || all || night) {
+    strip.classList.toggle('hide', !all && !night);
     var nr = nextRoutine(n), when = nr ? (nr.day === 0 ? 'at ' + nr.start : nr.day === 1 ? 'tomorrow at ' + nr.start : DAYS[(n.getDay() + 6 + nr.day) % 7] + ' at ' + nr.start) : '';
-    var star = false, key = 'idle' + all + hhmm(n) + (nr && nr.name);
-    if (all) {
-      strip.innerHTML = steps.map(function (s) { return card(item(s), { label: s.label, cls: 'done', tick: true }); }).join('');
-      var tp = t.date ? ((D.plans || {})[t.date] || {}) : {}, rt = D.routines[t.routine] || (tp.extra || {})[t.routine];
+    var star = false, key = 'idle' + all + night + hhmm(n) + (nr && nr.name);
+    if (all || night) {
+      strip.innerHTML = steps.map(function (s, i) { return card(item(s), { label: s.label, cls: i < done ? 'done' : 'now', tick: i < done }); }).join('');
+      var rt = routineOf(t);
       // The star always comes first. The next day follows when the button is pressed, or by itself after two quiet minutes.
       star = !!(rt && rt.tomorrow && t.date) && t.star === true && n.getTime() - (t.stepStarted || 0) * 1000 < 120000;
       if (rt && rt.tomorrow && t.date && !star) {
@@ -139,7 +153,7 @@ function render() {
     }
     if (star) key += '|star';
     if (key !== lastKey && (star || lastKey.indexOf('|star') > 0)) { nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop'); }
-    finWord(star ? 'tomorrow' : 'finished');
+    finWord(star ? (t.date && t.date < isoDay(n) ? 'today' : 'tomorrow') : 'finished');
     next.classList.add('hide'); fin.classList.toggle('hide', !star); lastKey = key; return;
   }
   strip.classList.toggle('hide', ft); fin.classList.remove('hide'); finWord('finished');
@@ -182,6 +196,21 @@ function poll() {
 document.getElementById('fin').addEventListener('click', function () {
   if (busy || !D) return; busy = true;
   api('/api/today/finish', {}).then(poll).finally(function () { setTimeout(function () { busy = false; }, 1500); });
+});
+/* Change the part of the day by hand, such as a very early start. Closes by itself if nobody chooses. */
+var pickT = 0;
+function pickClose() { clearTimeout(pickT); document.getElementById('pick').classList.add('hide'); }
+document.getElementById('tod').addEventListener('click', function () {
+  if (!D) return;
+  var n = new Date(Date.now() + offset), box = document.getElementById('pick'), t = D.today, day = isoDay(n);
+  var list = dayRoutines(n, D).filter(function (r) { return r.steps.length && !(r.id === t.routine && t.date === day); });
+  box.innerHTML = '<div class="pk"><h2>start now</h2>' + (list.length ? list.map(function (r) { return '<button data-r="' + esc(r.id) + '"><b>' + esc(r.name) + '</b>' + (r.start ? '<span>usually ' + r.start + '</span>' : '') + '</button>'; }).join('') : '<p>Nothing else is planned today.</p>') + '<button class="no">stay here</button></div>';
+  box.classList.remove('hide'); clearTimeout(pickT); pickT = setTimeout(pickClose, 20000);
+});
+document.getElementById('pick').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b && e.target.id !== 'pick') return;
+  if (b && b.dataset.r) api('/api/today/load', { routine: b.dataset.r }).then(poll);
+  pickClose();
 });
 poll(); setInterval(poll, 2000);
 </script>

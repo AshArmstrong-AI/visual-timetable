@@ -52,3 +52,7 @@ Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morn
 - Pictures: every picture is an original drawing in one consistent style (white figures with blank round heads, simple coloured objects). When editing an activity, **Choose a picture** shows the whole list with a search box; photos still work too.
 
 When a routine with "show tomorrow's card" on finishes, the wall shows the star first. The button then says *tomorrow*; pressing it, or two quiet minutes, brings up the next day's card.
+
+Sleep is not finished at night. When it is the last step, the star and the next day's card come after the step before it, and sleep stays unticked. From 5am sleep is on the board to be ticked off; if a morning routine starts first, sleep goes in front of it.
+
+Press the sun or moon card at the top of the wall to start another part of the day now, such as a very early morning. It is not started again at its usual time.

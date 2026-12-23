@@ -231,6 +231,27 @@ def routines_for_day(d):
             out.append((x['start'], xid))
     return sorted(out)
 
+MORNING = 5       # sleep can be ticked off from this hour
+
+def is_sleep(step):
+    lab = step.get('label') or DATA['library'].get(step.get('lib'), {}).get('label', '')
+    return step.get('lib') == 'sleep' or re.search(r'\bsleep\b', lab, re.I) is not None
+
+def ends_with_sleep(t):
+    """Bedtime-like: the last step is sleep and the routine shows the next day. Sleep is not finished until morning."""
+    if not t.get('steps') or not t.get('date') or not is_sleep(t['steps'][-1]):
+        return False
+    r = DATA['routines'].get(t.get('routine')) or (DATA.get('plans', {}).get(t['date'], {}).get('extra') or {}).get(t.get('routine')) or {}
+    return bool(r.get('tomorrow'))
+
+def star_due(t):
+    """The star comes when everything is done, or when only sleep is left."""
+    n = len(t['steps'])
+    return n > 0 and (t['done'] >= n or n > 1 and t['done'] == n - 1 and ends_with_sleep(t))
+
+def sleep_waiting(t, today):
+    return bool(t.get('steps')) and t['done'] == len(t['steps']) - 1 and ends_with_sleep(t) and t['date'] < today
+
 def load_routine(rid):
     r = routine_on(rid, now().date())
     if not r:
@@ -240,7 +261,24 @@ def load_routine(rid):
     t = DATA['today']
     t.update({'date': now().date().isoformat(), 'routine': rid, 'routineName': r['name'],
               'steps': [{'lib': s} for s in r['steps'] if s in DATA['library']],
-              'done': 0, 'stepStarted': time.time()})
+              'done': 0, 'stepStarted': time.time(), 'star': False})
+    return True
+
+def start_routine(rid):
+    """Start a routine now, by the clock or by hand. A sleep still waiting from last night goes in front of a morning one.
+    One started early by hand is not started again at its usual time, so nothing he has ticked is lost."""
+    n = now(); t = DATA['today']; today = n.date().isoformat()
+    slept = sleep_waiting(t, today) and n.hour < 12 and dict(t['steps'][-1])
+    if not load_routine(rid):
+        return False
+    if slept and not any(is_sleep(x) for x in t['steps']):
+        t['steps'].insert(0, slept)
+    if t.get('autoDate') != today:
+        t['autoDate'] = today; t['autoLoaded'] = []
+    for start, r in routines_for_day(n.date()):
+        early = int(start[:2]) * 60 + int(start[3:5]) - (n.hour * 60 + n.minute)
+        if r == rid and 0 < early <= 300 and rid not in t['autoLoaded']:
+            t['autoLoaded'].append(rid)
     return True
 
 def scheduler():
@@ -261,7 +299,7 @@ def scheduler():
                     start, rid = due[-1]
                     sh, sm = map(int, start.split(':'))
                     if (n.hour * 60 + n.minute) - (sh * 60 + sm) <= 180:
-                        load_routine(rid)
+                        start_routine(rid)
                     save()
         except Exception as e:
             print('scheduler error', e, flush=True)
@@ -405,18 +443,19 @@ class H(BaseHTTPRequestHandler):
     def route(self, p, b):
         t = DATA['today']; L = DATA['library']; R = DATA['routines']
         if p == '/api/today/finish':
-            if t['done'] < len(t['steps']):
-                t['done'] += 1; t['stepStarted'] = time.time()
-                t['star'] = t['done'] >= len(t['steps'])      # the last step earns the star; the next press shows tomorrow
+            if t.get('star'):
+                t['star'] = False                             # the star has been seen: on to the next day's card
+            elif t['done'] < len(t['steps']):
+                t['done'] += 1; t['stepStarted'] = time.time(); t['star'] = star_due(t)
             else:
                 t['star'] = False
             return {'ok': True}
         if p == '/api/today/back':
-            t['done'] = max(0, t['done'] - 1); t['stepStarted'] = time.time(); return {'ok': True}
+            t['done'] = max(0, t['done'] - 1); t['stepStarted'] = time.time(); t['star'] = False; return {'ok': True}
         if p == '/api/today/goto':
-            t['done'] = max(0, min(int(b.get('index', 0)), len(t['steps']))); t['stepStarted'] = time.time(); t['star'] = bool(t['steps']) and t['done'] >= len(t['steps']); return {'ok': True}
+            t['done'] = max(0, min(int(b.get('index', 0)), len(t['steps']))); t['stepStarted'] = time.time(); t['star'] = star_due(t); return {'ok': True}
         if p == '/api/today/load':
-            if not load_routine(b.get('routine')):
+            if not start_routine(b.get('routine')):
                 raise ValueError('unknown routine')
             return {'ok': True}
         if p == '/api/today/clear':
@@ -426,8 +465,10 @@ class H(BaseHTTPRequestHandler):
             t['steps'] = [{'lib': s['lib'], **({'label': str(s['label'])[:40]} if s.get('label') else {})} for s in steps]
             nd = max(0, min(int(b.get('done', t['done'])), len(t['steps'])))
             if nd != t['done'] or not t.get('stepStarted'):
-                t['stepStarted'] = time.time(); t['star'] = bool(t['steps']) and nd >= len(t['steps'])
+                t['stepStarted'] = time.time(); t['star'] = None
             t['done'] = nd
+            if t.get('star') is None:
+                t['star'] = star_due(t)
             return {'ok': True}
         if p == '/api/library/save':
             aid = b.get('id') or new_id('a')
