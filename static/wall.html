@@ -55,6 +55,10 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 #trim { display: none; } .themed { --trim: 4.6vh; } .themed body, body.themed { background: var(--tpaper); } .themed #trim { display: flex; position: fixed; left: 0; right: 0; top: 0; height: var(--trim); z-index: 1; pointer-events: none; } #trim svg { flex: 1 1 0; min-width: 0; height: 100%; overflow: visible; }
 .themed #app { padding-top: calc(var(--trim) + 1vh); } .themed #next { position: relative; } #next .friend { margin-left: auto; height: 100%; flex: 0 1 11vh; min-width: 7vh; } #next .friend svg { width: 100%; height: 100%; }
 .sprig { position: absolute; right: 2vh; top: -1.6vh; height: 8vh; z-index: 3; pointer-events: none; } .sprig svg { height: 100%; width: auto; display: block; } .idle .scene { height: 24vh; aspect-ratio: 1; } .idle .scene svg { width: 100%; height: 100%; }
+#app { position: relative; z-index: 1; } #back { position: fixed; inset: 0; z-index: 0; pointer-events: none; } #back svg { width: 100%; height: 100%; }
+.hang { position: absolute; top: 8.6vh; height: 11.5vh; z-index: 1; pointer-events: none; } .hang.l { left: 4.6vh; } .hang.r { right: 3.4vh; top: 5.2vh; height: 13vh; } .hang svg { height: 100%; width: auto; display: block; }
+.themed #fin { position: relative; } .bow { position: absolute; pointer-events: none; z-index: 2; } .bow svg { height: 100%; width: auto; display: block; } #fin .bow { right: -1.4vh; top: -2.2vh; height: 5.8vh; } #next .bow { left: -1.1vh; top: -1.6vh; height: 5.4vh; }
+#fin .bow svg { width: auto; height: 100%; } @media (max-aspect-ratio: 52/100) { .hang { display: none; } }
 @media (max-width: 480px) { #next .friend { display: none; } .sprig { height: 6vh; right: 1vh; } }
 button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 #pick { position: fixed; inset: 0; background: rgba(43,42,40,.55); display: grid; place-items: center; z-index: 5; } #pick.hide { display: none; }
@@ -63,7 +67,7 @@ button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 </style>
 </head>
 <body>
-<div id="trim" aria-hidden="true"></div>
+<div id="back" aria-hidden="true"></div><div id="trim" aria-hidden="true"></div>
 <div id="app">
   <header><div class="days" id="days"></div><div class="right"><button class="tod" id="tod" aria-label="Change the part of the day"></button>
     <a id="edit" href="/edit?from=wall" aria-label="Arrange the day"><svg viewBox="0 0 24 24" fill="none" stroke="#5A554C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></a></div></header>
@@ -129,13 +133,15 @@ function finWord(w) { var b = document.getElementById('fin'); b.lastChild.textCo
 var asked = (/[?&]theme=(\w+)/.exec(location.search) || [])[1], TH = null, thKey = '';   // ?theme=easter shows one early
 function theme(n) {
   var k = asked || ((D.settings || {}).theme === 'off' ? '' : themeOn(n)), w = innerWidth, id = k + w + 'x' + innerHeight; if (id === thKey) return; thKey = id; lastKey = '';
-  TH = THEMES[k] || null; document.body.classList.toggle('themed', !!TH); if (!TH) return;
+  TH = THEMES[k] || null; document.body.classList.toggle('themed', !!TH);
+  var fb = document.querySelector('#fin .bow'); if (fb) fb.remove(); document.getElementById('back').innerHTML = TH && TH.back || ''; if (!TH) return;
+  if (TH.button) document.getElementById('fin').insertAdjacentHTML('afterbegin', '<div class="bow" aria-hidden="true">' + TH.button + '</div>');
   document.body.style.setProperty('--tpaper', TH.paper);
   var c = Math.max(2, Math.round(w / (innerHeight * .138))), h = w / c / 3; document.body.style.setProperty('--trim', h.toFixed(1) + 'px');
   for (var o = '', i = 0; i < c; i++) o += '<svg viewBox="0 0 120 40">' + TH.top(i) + (i ? TH.join : '') + '</svg>';
   document.getElementById('trim').innerHTML = o;
 }
-function sprig() { return TH ? '<div class="sprig" aria-hidden="true">' + TH.corner + '</div>' : ''; }
+function sprig() { return TH ? '<div class="sprig" aria-hidden="true">' + TH.corner + '</div>' + (TH.left ? '<div class="hang l" aria-hidden="true">' + TH.left + '</div><div class="hang r" aria-hidden="true">' + TH.right + '</div>' : '') : ''; }
 function drawn(k) { return TH ? '<svg viewBox="0 0 120 120" aria-hidden="true">' + ICONS[TH[k]] + '</svg>' : ''; }
 
 function render() {
@@ -195,7 +201,7 @@ function render() {
     }
   } else if (nx) {
     next.classList.remove('hide');
-    next.innerHTML = card(item(nx), { label: nx.label }) + '<div><div class="lbl">' + (nx.lib === 'change' ? 'something different' : 'next') + '</div><div class="w">' + esc(nx.label || item(nx).label) + '</div></div>' + (TH ? '<div class="friend">' + drawn('friend') + '</div>' : '');
+    next.innerHTML = card(item(nx), { label: nx.label }) + '<div><div class="lbl">' + (nx.lib === 'change' ? 'something different' : 'next') + '</div><div class="w">' + esc(nx.label || item(nx).label) + '</div></div>' + (TH ? '<div class="friend">' + drawn('friend') + '</div>' + (TH.next ? '<div class="bow" aria-hidden="true">' + TH.next + '</div>' : '') : '');
     var nl = (nx.label || item(nx).label).length; next.style.setProperty('--xfs', nl <= 12 ? '5.4vh' : nl <= 20 ? '4.2vh' : '3.4vh');
     var fr = next.querySelector('.friend'); if (fr && next.scrollWidth > next.clientWidth + 1) fr.remove();   // a long word keeps the space
     next.style.borderColor = nx.lib === 'change' ? '#E2574C' : '#C9C2B6';

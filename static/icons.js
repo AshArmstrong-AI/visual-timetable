@@ -412,18 +412,35 @@
   function bat(x, y, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + P('M0-5l3-5 2 6q9-9 19-5-5 5-5 12-6-3-10 1-4 0-9 5-5-5-9-5-4-4-10-1 0-7-5-12 10-4 19 5l2-6z', '#7D67B8', 1.8) + '<circle cx="-3" cy="-1" r="1.3" fill="#fff"/><circle cx="3" cy="-1" r="1.3" fill="#fff"/></g>'; }
   function egg(x, y, col, band) { return E(x, y, 9, 12, col, 1.8) + line('M' + (x - 8) + ' ' + y + 'q4-4 8 0t8 0', 2, band); }
   function flower(x, y, col) { return [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="' + x + '" cy="' + (y - 5) + '" rx="3.600" ry="5" transform="rotate(' + a + ' ' + x + ' ' + y + ')" fill="' + col + '" stroke="' + K + '" stroke-width="1.2"/>'; }).join('') + O(x, y, 3, C.yellow, 1.2); }
+  /* A tied ribbon bow with two tails, about 60 wide and 56 tall, knot at x,y. */
+  function bow(x, y, s, col, dk) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + P('M-3 3C-8 16-16 24-20 38l9-3 5 7C-2 28 2 16 3 5z', dk, 2) + P('M3 3C8 16 16 24 20 38l-9-3-5 7C2 28-2 16-3 5z', dk, 2) +
+      P('M-4 0C-14-16-32-18-31-3-32 13-14 14-4 3z', col, 2) + P('M4 0C14-16 32-18 31-3 32 13 14 14 4 3z', col, 2) + line('M-8 0q-8-3-13-3M8 0q8-3 13-3', 1.8) + R(-6, -6, 12, 12, 4, col, 2) + '<path d="M-26-8q6-5 12-1M14-10q6-3 11 2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/></g>';
+  }
+  function ribbon(d, w, col) { return line(d, w + 2.6, K) + line(d, w, col); }
+  function cane(x, y, s) { var d = 'M0 34V6a8 8 0 0 1 16 0v4'; return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + line(d, 9.6, K) + line(d, 6, '#FFFFFF') + '<path d="' + d + '" fill="none" stroke="' + C.red + '" stroke-width="6" stroke-dasharray="5 5"/></g>'; }
+  function flake(x, y, r) { var o = ''; for (var i = 0; i < 6; i++) o += '<g transform="translate(' + x + ' ' + y + ') rotate(' + i * 60 + ')"><path d="M0 0V-' + r + 'M0-' + r * .6 + 'l-' + r * .28 + '-' + r * .24 + 'M0-' + r * .6 + 'l' + r * .28 + '-' + r * .24 + '" fill="none" stroke="#BCD6E2" stroke-width="2" stroke-linecap="round"/></g>'; return o; }
   /* top: one 120 x 40 length of trimming, repeated across the screen (it joins at x = 0 and 120, y = 8). */
   window.THEMES = {
-    christmas: { paper: '#EAF1EC', corner: '<svg viewBox="-36 -26 72 52">' + holly(0, 0, 1.15) + '</svg>', friend: 'snow_friend', scene: 'christmas',
+    christmas: { paper: '#EAF1EC', corner: '<svg viewBox="-35 -20 70 64">' + bow(0, 0, 1, C.red, '#C9463A') + '</svg>', friend: 'snow_friend', scene: 'christmas_scene',
+      /* Hung inside the big card, either side of the picture: a bauble on a green ribbon, a star on a red one. */
+      left: '<svg viewBox="0 0 40 86">' + ribbon('M20 0V32', 5, C.green) + bow(20, 28, .5, C.green, C.dgreen) + O(20, 64, 17, C.blue) + P('M4 60q8-6 16 0t16 0l0 8q-8 6-16 0t-16 0z', C.yellow, 1.6) + '<circle cx="13" cy="54" r="3" fill="#fff" fill-opacity=".7"/></svg>',
+      right: '<svg viewBox="0 0 40 86">' + ribbon('M20 0V48', 5, C.red) + star(20, 64, 19, C.yellow) + '</svg>',
+      button: '<svg viewBox="-35 -20 70 64">' + bow(0, 0, 1, C.yellow, '#E3B52F') + '</svg>', next: '<svg viewBox="-35 -20 70 64">' + bow(0, 0, 1, C.green, C.dgreen) + '</svg>',
+      back: '<svg viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice">' + [[20, 150, 15], [528, 250, 17], [8, 430, 12], [533, 560, 14], [12, 690, 16], [530, 800, 12], [270, 118, 10], [120, 284, 9], [420, 286, 9], [160, 640, 9], [390, 794, 9]].map(function (f) { return flake(f[0], f[1], f[2]); }).join('') + '</svg>',
       top: function (i) {
         var o = line('M0 8Q60 44 120 8', 11, K) + line('M0 8Q60 44 120 8', 7.6, C.dgreen), n; for (n = 1; n < 12; n++) { var t = n / 12, x = 120 * t, y = 8 + 36 * 2 * t * (1 - t); o += line('M' + (x - 4).toFixed(1) + ' ' + (y - 5).toFixed(1) + 'l3 5-4 5', 1.6, '#2F7D45'); }
-        return o + [[22, 'yellow'], [41, 'red'], [60, 'blue'], [79, 'yellow'], [98, 'red']].map(function (b) { var t = b[0] / 120, y = 8 + 72 * t * (1 - t); return O(b[0], y + 7, 5, C[b[1]], 1.6) + '<circle cx="' + (b[0] - 1.6) + '" cy="' + (y + 5.4).toFixed(1) + '" r="1.3" fill="#fff" fill-opacity="0.8"/>'; }).join('');
-      }, join: holly(0, 8, .62) },
+        // A red ribbon wound round the greenery.
+        for (n = 0; n < 5; n++) { var u = (n + .5) / 5, rx = 120 * u, ry = 8 + 72 * u * (1 - u); o += ribbon('M' + (rx - 5).toFixed(1) + ' ' + (ry + 5).toFixed(1) + 'L' + (rx + 5).toFixed(1) + ' ' + (ry - 5).toFixed(1), 3.4, C.red); }
+        return o + cane(56, 28, .3) + [[24, 'yellow'], [42, 'blue'], [79, 'green'], [97, 'yellow']].map(function (b) { var t = b[0] / 120, y = 8 + 72 * t * (1 - t); return O(b[0], y + 7, 5, C[b[1]], 1.6) + '<circle cx="' + (b[0] - 1.6) + '" cy="' + (y + 5.4).toFixed(1) + '" r="1.3" fill="#fff" fill-opacity="0.8"/>'; }).join('');
+      }, join: bow(0, 9, .56, C.red, '#C9463A') },
     halloween: { paper: '#F1ECF6', corner: '<svg viewBox="-28 -16 56 32">' + bat(0, 0, 1.1) + '</svg>', friend: 'pumpkin', scene: 'pumpkin',
       top: function (i) { return line('M0 8Q60 32 120 8', 2.4) + ['orange', 'purple', 'orange', 'purple', 'orange'].map(function (c, n) { var x = 14 + n * 23, t = x / 120, y = 8 + 48 * t * (1 - t); return n % 2 ? bat(x, y + 9, .62) : '<g transform="translate(' + (x - 11) + ' ' + (y - 1) + ') scale(.18)">' + ICONS.pumpkin + '</g>'; }).join(''); }, join: star(0, 8, 6, C.yellow, 1.6) },
     easter: { paper: '#EFF5E9', corner: '<svg viewBox="-18 -16 36 32">' + flower(-6, 3, C.pink) + flower(8, -2, C.purple) + '</svg>', friend: 'easter_bunny', scene: 'egg_hunt',
       top: function (i) { return line('M0 8Q60 32 120 8', 2.4) + [[14, 'pink', 'white'], [37, 'yellow', 'purple'], [60, 'sky', 'white'], [83, 'green', 'yellow'], [106, 'purple', 'yellow']].map(function (e) { var t = e[0] / 120, y = 8 + 48 * t * (1 - t); return egg(e[0], y + 11, C[e[1]], C[e[2]]); }).join(''); }, join: flower(0, 8, C.pink) }
   };
+  ICONS.christmas_scene = '<g transform="translate(9 0) scale(.86)">' + ICONS.christmas + '</g>' + ribbon('M44 40q16 12 34 2M36 62q24 15 50 2M32 84q28 16 58 2', 3, C.red) + bow(60, 13, .34, C.red, '#C9463A') +
+    R(4, 82, 30, 26, 2, C.blue) + R(16, 82, 6, 26, 0, C.yellow, 1.4) + bow(19, 80, .4, C.yellow, '#E3B52F') + R(88, 86, 28, 22, 2, C.green) + R(99, 86, 6, 22, 0, C.red, 1.4) + bow(102, 84, .4, C.red, '#C9463A') + R(38, 94, 22, 15, 2, C.purple) + R(47, 94, 5, 15, 0, C.white, 1.4) + bow(49.500, 92, .3, C.white, C.light) + shadow(60, 112, 56);
   ICONS.snow_friend = O(60, 82, 28, C.white) + O(60, 42, 19, C.white) + R(43, 20, 34, 7, 2, C.dark) + R(49, 4, 22, 18, 2, C.dark) + R(49, 15, 22, 5, 0, C.red, 1.4) + dot(53, 40, 2.6) + dot(67, 40, 2.6) + P('M60 45l12 3-12 3z', C.orange, 1.4) + line('M52 53q7 5 13 1', 2.2) + R(46, 58, 28, 7, 3, C.red, 1.6) + P('M66 62h8l2 18h-9z', C.red, 1.6) + dot(60, 80, 2.4) + dot(60, 92, 2.4) + line('M34 76L14 62M86 76l20-14', 3, C.brown) + shadow(60, 112, 32);
 
   /* The picture list shown in the editor: [drawing, word, category]. */
