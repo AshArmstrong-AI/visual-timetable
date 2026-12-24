@@ -23,11 +23,12 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 #strip { flex: none; height: 13vh; display: flex; gap: 1.2vh; justify-content: center; }
 #strip .vc { --bw: 0.55vh; --br: 1.2vh; --pad: 0.7vh; --fs: 1.35vh; --tk: 2.8vh; flex: 1 1 0; max-width: 13vh; }
 #strip .vc-word { display: none; }
+#strip { height: auto; align-items: center; } #strip .vc { height: auto; aspect-ratio: 1 / 1.12; } @media (max-width: 480px) { #strip { gap: .9vh; } #strip .vc { --bw: .4vh !important; --br: .9vh; --pad: .15vh !important; --tk: 2.2vh; } #strip .vc::after { border-width: 1px; } #strip .vc-tick { top: -6px; right: -6px; border-width: 2px; } #strip .vc.now { box-shadow: 0 0 0 .4vh var(--ink); } }
 #strip .vc { --pad: 0.3vh; --bw: 0.5vh; }
 #strip .vc.now { box-shadow: 0 0 0 0.6vh var(--ink); }
 #now, #then { flex: 1; min-height: 0; position: relative; }
 #now .vc, #then .vc { --bw: 1.6vh; --br: 3.2vh; --pad: 3vh; --fs: 9vh; height: 100%; }
-#now .vc-word, #then .vc-word { margin-top: 1.4vh; white-space: normal; font-size: var(--nfs, 9vh); }
+#now .vc-word, #then .vc-word { margin-top: 1vh; padding-bottom: .14em; flex: none; white-space: normal; font-size: var(--nfs, 9vh); }
 .ft #now .vc, .ft #then .vc { --pad: 2vh; }
 .ft #then .tag { background: #FFFFFF; color: var(--ink); box-shadow: inset 0 0 0 0.4vh var(--ink); }
 .tag { position: absolute; left: 4vh; top: 3.4vh; z-index: 2; background: var(--ink); color: #FFFFFF; border-radius: 99px; padding: 0.8vh 2.4vh;
@@ -50,16 +51,15 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 #offline { position: fixed; left: 50%; bottom: 1vh; transform: translateX(-50%); background: #2B2A28; color: #FFFFFF; padding: 0.6vh 1.6vh; border-radius: 99px; font-size: 1.4vh; }
 @media (max-width: 480px) { .right .tod { display: none; } }  /* a folded phone: the days and the pencil fit, and the phone has its own clock */
 .days { flex: 1 1 0; min-width: 0; } .day { flex: 0 1 auto; min-width: 0; } .right { flex: none; }
-@media (max-aspect-ratio: 65/100) { header { gap: 1vh; } .day { border-width: 0.3vh; } .day.today { font-size: 1.9vh; flex-shrink: 0; } }
+@media (max-aspect-ratio: 65/100) { header { gap: 1vh; } .days { gap: .5vh; } .right { gap: .9vh; } .tod { gap: .7vh; padding: .5vh 1vh .5vh .5vh; } .tod svg { width: 4.8vh; height: 4.8vh; } .tod .w { font-size: 2.2vh; } #edit { width: 5.6vh; } .day { border-width: 0.25vh; } .day.today { font-size: 1.9vh; flex-shrink: 0; } }
 /* Christmas, Halloween, Easter: trimming along the top, a friend beside the next card, a sprig on the big card. Nothing moves. */
 #trim { display: none; } .themed { --trim: 4.6vh; } .themed body, body.themed { background: var(--tpaper); } .themed #trim { display: flex; position: fixed; left: 0; right: 0; top: 0; height: var(--trim); z-index: 1; pointer-events: none; } #trim svg { flex: 1 1 0; min-width: 0; height: 100%; overflow: visible; }
 .themed #app { padding-top: calc(var(--trim) + 1vh); } .themed #next { position: relative; } #next .friend { margin-left: auto; height: 100%; flex: 0 1 11vh; min-width: 7vh; } #next .friend svg { width: 100%; height: 100%; }
 .sprig { position: absolute; right: 2vh; top: -1.6vh; height: 8vh; z-index: 3; pointer-events: none; } .sprig svg { height: 100%; width: auto; display: block; } .idle .scene { height: 24vh; aspect-ratio: 1; } .idle .scene svg { width: 100%; height: 100%; }
-#app { position: relative; z-index: 1; } #back { position: fixed; inset: 0; z-index: 0; pointer-events: none; } #back svg { width: 100%; height: 100%; }
-.hang { position: absolute; top: 8.6vh; height: 11.5vh; z-index: 1; pointer-events: none; } .hang.l { left: 4.6vh; } .hang.r { right: 3.4vh; top: 5.2vh; height: 13vh; } .hang svg { height: 100%; width: auto; display: block; }
-.themed #fin { position: relative; } .bow { position: absolute; pointer-events: none; z-index: 2; } .bow svg { height: 100%; width: auto; display: block; } #fin .bow { right: -1.4vh; top: -2.2vh; height: 5.8vh; } #next .bow { left: -1.1vh; top: -1.6vh; height: 5.4vh; }
-#fin .bow svg { width: auto; height: 100%; } @media (max-aspect-ratio: 52/100) { .hang { display: none; } }
-@media (max-width: 480px) { #next .friend { display: none; } .sprig { height: 6vh; right: 1vh; } }
+.hang { position: absolute; left: 50%; top: calc(100% - .4vh); height: 8.8vh; transform: translateX(-50%); z-index: -1; pointer-events: none; } .hang svg { height: 100%; width: auto; display: block; }
+.xmas .sprig { height: 17.6vh; right: 1.6vh; top: -1.8vh; } .xmas .tag { z-index: 2; }
+.themed #fin { position: relative; } .bow { position: absolute; pointer-events: none; z-index: 2; } .bow svg { height: 100%; width: auto; display: block; } #fin .bow { right: -1vh; top: -1.8vh; height: 5vh; } #fin .bow svg { width: auto; height: 100%; } #next .bow { left: -1.4vh; top: -2vh; height: 4.4vh; }
+@media (max-width: 480px) { #next .friend { display: none; } .sprig { height: 6vh; right: 1vh; } .xmas .sprig { height: 15vh; right: 1.2vh; }  }
 button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 #pick { position: fixed; inset: 0; background: rgba(43,42,40,.55); display: grid; place-items: center; z-index: 5; } #pick.hide { display: none; }
 .pk { background: #F6F1E8; border-radius: 3vh; padding: 3vh; width: min(86vw, 62vh); max-height: 88vh; overflow-y: auto; display: grid; gap: 1.6vh; } .pk h2 { margin: 0; font-size: 3.4vh; } .pk p { font-size: 2.2vh; margin: 0; }
@@ -67,7 +67,7 @@ button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 </style>
 </head>
 <body>
-<div id="back" aria-hidden="true"></div><div id="trim" aria-hidden="true"></div>
+<div id="trim" aria-hidden="true"></div>
 <div id="app">
   <header><div class="days" id="days"></div><div class="right"><button class="tod" id="tod" aria-label="Change the part of the day"></button>
     <a id="edit" href="/edit?from=wall" aria-label="Arrange the day"><svg viewBox="0 0 24 24" fill="none" stroke="#5A554C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></a></div></header>
@@ -134,14 +134,15 @@ var asked = (/[?&]theme=(\w+)/.exec(location.search) || [])[1], TH = null, thKey
 function theme(n) {
   var k = asked || ((D.settings || {}).theme === 'off' ? '' : themeOn(n)), w = innerWidth, id = k + w + 'x' + innerHeight; if (id === thKey) return; thKey = id; lastKey = '';
   TH = THEMES[k] || null; document.body.classList.toggle('themed', !!TH);
-  var fb = document.querySelector('#fin .bow'); if (fb) fb.remove(); document.getElementById('back').innerHTML = TH && TH.back || ''; if (!TH) return;
+  var fb = document.querySelector('#fin .bow'); if (fb) fb.remove(); document.body.classList.toggle('xmas', k === 'christmas'); if (!TH) return;
   if (TH.button) document.getElementById('fin').insertAdjacentHTML('afterbegin', '<div class="bow" aria-hidden="true">' + TH.button + '</div>');
   document.body.style.setProperty('--tpaper', TH.paper);
   var c = Math.max(2, Math.round(w / (innerHeight * .138))), h = w / c / 3; document.body.style.setProperty('--trim', h.toFixed(1) + 'px');
   for (var o = '', i = 0; i < c; i++) o += '<svg viewBox="0 0 120 40">' + TH.top(i) + (i ? TH.join : '') + '</svg>';
   document.getElementById('trim').innerHTML = o;
 }
-function sprig() { return TH ? '<div class="sprig" aria-hidden="true">' + TH.corner + '</div>' + (TH.left ? '<div class="hang l" aria-hidden="true">' + TH.left + '</div><div class="hang r" aria-hidden="true">' + TH.right + '</div>' : '') : ''; }
+function sprig() { return TH ? '<div class="sprig" aria-hidden="true">' + TH.corner + '</div>' : ''; }
+function tag(w) { return '<div class="tag">' + w + (TH && TH.left ? '<div class="hang" aria-hidden="true">' + TH.left + '</div>' : '') + '</div>'; }
 function drawn(k) { return TH ? '<svg viewBox="0 0 120 120" aria-hidden="true">' + ICONS[TH[k]] + '</svg>' : ''; }
 
 function render() {
@@ -166,10 +167,10 @@ function render() {
         // After a routine like Bedtime: show what the next day is, named by its weekday so it stays right after midnight.
         var p = t.date.split('-'), nd = new Date(+p[0], +p[1] - 1, +p[2] + 1), dc = dayCard(nd);
         nowEl.style.setProperty('--nfs', wordSize(dc.label.length));
-        nowEl.innerHTML = '<div class="tag">' + FULLDAYS[nd.getDay()] + '</div>' + card(dc.item, { label: dc.label, stroke: 2.6 }) + sprig();
+        nowEl.innerHTML = tag(FULLDAYS[nd.getDay()]) + card(dc.item, { label: dc.label, stroke: 2.6 }) + sprig();
         key += '|' + isoDay(nd) + dc.label;
       } else {
-        nowEl.innerHTML = '<div class="tag">finished</div>' + card({ label: 'all done!', img: 'icon:star', cat: 'Support' }, { colour: '#2F7A6B', stroke: 3 }) + sprig();
+        nowEl.innerHTML = tag('finished') + card({ label: 'all done!', img: 'icon:star', cat: 'Support' }, { colour: '#2F7A6B', stroke: 3 }) + sprig();
       }
       if (ft) strip.classList.add('hide');
     } else {
@@ -187,7 +188,7 @@ function render() {
   if (key !== lastKey) {
     var w = cur.label || ci.label, ln = w.length;
     nowEl.style.setProperty('--nfs', wordSize(ln, ft && nx));
-    nowEl.innerHTML = '<div class="tag">' + (ft ? 'first' : 'now') + '</div>' + card(ci, { label: cur.label, stroke: 2.6 }) + sprig();
+    nowEl.innerHTML = tag(ft ? 'first' : 'now') + card(ci, { label: cur.label, stroke: 2.6 }) + sprig();
     nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop');
   }
   if (ft) {
