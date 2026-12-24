@@ -45,6 +45,12 @@ Data lives in `/var/lib/timetable` and is never touched by updates.
 
 Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morning`, `holiday_morning`. Routines you create get ids starting `r_` (see `/api/data`).
 
+## Christmas, Halloween and Easter
+
+The wall is decorated for the whole of December, 24 to 31 October, and from Palm Sunday to Easter Monday. Nothing moves, and the cards keep their usual pictures and colours. Turn it off in the editor (Today), or see one early at `/wall?theme=christmas`, `halloween` or `easter`.
+
+Two weeks before Christmas Day, Halloween and Easter Sunday the app makes a plan for that day: extra cards slotted into the usual morning, and an afternoon of its own at Christmas and Halloween. Change or remove it in the editor under Plan. It is made once, and never over a plan you already made.
+
 ## Notes
 
 - Anyone on the home network (or your Tailscale network) can open the editor. Don't forward a router port to it.

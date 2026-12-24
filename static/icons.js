@@ -355,6 +355,26 @@
     fireworks: R(0, 0, 120, 120, 0, '#2C3E6B', 0) + [[36, 40, 'yellow'], [84, 30, 'pink'], [76, 82, 'sky']].map(function (b) { var o = ''; for (var i = 0; i < 12; i++) { var t = Math.PI / 6 * i; o += line('M' + (b[0] + Math.cos(t) * 6).toFixed(1) + ' ' + (b[1] + Math.sin(t) * 6).toFixed(1) + 'L' + (b[0] + Math.cos(t) * 18).toFixed(1) + ' ' + (b[1] + Math.sin(t) * 18).toFixed(1), 3, C[b[2]]); } return o; }).join('') + star(26, 96, 4, C.yellow, 0) + star(104, 104, 4, C.white, 0),
     easter: E(44, 66, 26, 34, C.yellow) + line('M20 58q12-8 24 0t24 0', 3, C.purple) + line('M20 78q12 8 24 0t24 0', 3, C.pink) + E(44, 66, 26, 34, 'none') +
       E(88, 78, 20, 26, C.sky) + O(80, 70, 4, C.green, 1.6) + O(96, 82, 4, C.orange, 1.6) + O(84, 92, 3, C.purple, 1.4) + shadow(64, 106, 46),
+    stocking: line('M20 12h80', 3.4, C.brown) + line('M52 12v10', 2.4) + P('M40 34h34v36c0 6 4 9 10 12l8 4c10 5 8 20-4 20H62c-14 0-22-8-22-22z', C.red) + P('M80 82l12 6c8 5 6 18-4 18h-8c-6-6-6-18 0-24z', C.white, 1.8) + R(35, 22, 44, 15, 7, C.white) +
+      star(57, 62, 9, C.yellow, 1.8) + '<path d="M66 40v28" stroke="#fff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>' + shadow(66, 112, 34),
+    christmas_dinner: E(60, 84, 54, 22, C.white) + E(60, 82, 42, 15, C.light, 1.6) + E(60, 62, 30, 21, '#C98B4E') + '<path d="M72 46c12 5 16 14 14 22" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="4" stroke-linecap="round"/>' +
+      P('M36 72c-10 2-16-6-10-12s14-2 18 2z', '#B87A40') + P('M84 72c10 2 16-6 10-12s-14-2-18 2z', '#B87A40') + O(22, 58, 4, C.white, 1.8) + O(98, 58, 4, C.white, 1.8) + line('M50 56q10-6 20 0', 2, '#8F5A2B') +
+      [[34, 88], [44, 92], [28, 82]].map(function (p) { return O(p[0], p[1], 5.4, C.green, 1.6); }).join('') + P('M74 92l18-8 2 5-18 7z', C.orange, 1.6) + P('M66 94l16-2 1 5-17 1z', C.orange, 1.6) + O(58, 92, 5.4, C.cream, 1.6) + shadow(60, 110, 50) +
+      line('M46 32q-5-6 0-12M60 30q-5-6 0-12M74 32q-5-6 0-12', 2.6, C.grey),
+    crackers: '<g transform="rotate(-24 60 62)">' + P('M8 46l22 8v16l-22 8 6-16z', C.green) + P('M112 46l-22 8v16l22 8-6-16z', C.green) + R(30, 48, 60, 28, 5, C.red) + R(40, 48, 8, 28, 0, C.yellow, 1.8) + R(72, 48, 8, 28, 0, C.yellow, 1.8) + star(60, 62, 9, C.yellow, 1.8) + '</g>' +
+      star(20, 24, 6, C.yellow, 1.6) + star(100, 98, 6, C.yellow, 1.6) + O(34, 16, 3, C.blue, 1.4) + O(88, 108, 3, C.purple, 1.4),
+    santa: P('M26 54C28 24 48 12 74 14c18 2 28 12 30 28-8-4-14-4-18 0l8 14z', C.red) + O(102, 46, 8, C.white) + head(60, 64, 30) + P('M30 66c-6 30 12 46 30 46s36-16 30-46c-6 8-14 10-20 6-4 4-16 4-20 0-6 4-14 2-20-6z', C.white) +
+      R(24, 44, 72, 14, 7, C.white) + dot(49, 66, 3.2) + dot(71, 66, 3.2) + O(60, 74, 5, C.pink, 1.8) + line('M52 88q8 7 16 0', 3),
+    santa_snack: E(52, 92, 46, 14, C.white) + E(52, 90, 34, 8, C.light, 1.6) + P('M22 70h42l-6 20H28z', C.tan) + P('M18 70c2-12 48-12 50 0z', '#E9BE84') + star(43, 66, 6, C.cream, 1.6) + '<g transform="rotate(16 82 82)">' + P('M66 82l34-7v13z', C.orange, 1.8) + P('M100 76c8-8 12-4 8 2 8-2 8 6 0 5 4 6-2 8-8 3z', C.green, 1.6) + '</g>' +
+      cup(76, 22, C.white, '#FFFDF6') + shadow(56, 110, 48),
+    pumpkin: P('M56 36c-2-12 2-20 12-22l4 6c-6 2-8 8-6 16z', C.dgreen) + E(32, 70, 24, 32, C.orange) + E(88, 70, 24, 32, C.orange) + E(60, 70, 26, 36, '#F5A95C') + dot(46, 62, 4.2) + dot(74, 62, 4.2) + line('M42 80q18 18 36 0', 3.6) + P('M72 28c10-8 20-4 22 2-8 4-16 4-22-2z', C.green, 1.8) + shadow(60, 108, 46),
+    costume: P('M22 106V52a38 38 0 0 1 76 0v54l-12-9-13 9-13-9-13 9-13-9z', C.white) + '<path d="M72 18a38 38 0 0 1 24 34v50l-10-7V52c0-14-4-26-14-34z" fill="' + SH + '"/>' + P('M22 106V52a38 38 0 0 1 76 0v54l-12-9-13 9-13-9-13 9-13-9z', 'none') + dot(48, 50, 4.6) + dot(72, 50, 4.6) + cheeks() + line('M50 66q10 9 20 0', 3.2) + star(106, 20, 6, C.yellow, 1.6) + star(14, 28, 5, C.yellow, 1.6),
+    trick_or_treat: line('M28 50C30 6 90 6 92 50', 3.6) + '<g>' + O(44, 46, 9, C.pink, 1.8) + P('M35 46l-10-6v12zM53 46l8-6v12z', C.pink, 1.6) + O(74, 42, 9, C.green, 1.8) + P('M65 42l-8-6v12zM83 42l10-6v12z', C.green, 1.6) + R(56, 30, 8, 26, 4, C.yellow, 1.8) + '</g>' +
+      P('M20 52h80l-8 52c-1 4-4 6-8 6H36c-4 0-7-2-8-6z', C.orange) + dot(46, 72, 4) + dot(74, 72, 4) + line('M44 86q16 14 32 0', 3.4) + shadow(60, 113, 38),
+    egg_hunt: line('M24 66C26 10 94 10 96 66', 5.4) + line('M24 66C26 10 94 10 96 66', 2.4, C.tan) + E(40, 58, 13, 17, C.pink) + line('M28 58q6-5 12 0t12 0', 2.4, C.white) + E(80, 58, 13, 17, C.sky) + O(76, 52, 2.6, C.white, 0) + O(84, 58, 2.6, C.white, 0) + E(60, 54, 14, 19, C.yellow) + line('M47 52q6.500-5 13 0t13 0', 2.4, C.purple) +
+      P('M14 66h92l-10 38c-1 4-4 6-8 6H32c-4 0-7-2-8-6z', C.tan) + line('M18 80h84M22 94h76M40 68l4 40M60 68v40M80 68l-4 40', 2, C.brown) + P('M14 66h92l-10 38c-1 4-4 6-8 6H32c-4 0-7-2-8-6z', 'none') + shadow(60, 114, 42),
+    easter_egg: E(60, 62, 34, 46, C.pink) + line('M28 48q8-8 16 0t16 0 16 0 16 0', 3.4, C.yellow) + line('M27 70q8 8 16.500 0t16.500 0 16.500 0 16.500 0', 3.4, C.white) + [[42, 90], [60, 96], [78, 90], [46, 30], [60, 26], [74, 30]].map(function (p) { return O(p[0], p[1], 3.4, C.sky, 1.4); }).join('') + E(60, 62, 34, 46, 'none') + shadow(60, 112, 30),
+    easter_bunny: E(44, 28, 9, 24, C.white) + E(76, 28, 9, 24, C.white) + E(44, 30, 4, 16, C.pink, 0) + E(76, 30, 4, 16, C.pink, 0) + head(60, 74, 34) + cheeks() + dot(47, 66, 4) + dot(73, 66, 4) + P('M55 76h10l-5 6z', C.pink, 1.8) + line('M60 82v5M60 87q-6 6-11 1M60 87q6 6 11 1', 2.6) + line('M28 74l-14-3M28 82l-14 3M92 74l14-3M92 82l14 3', 1.8),
     snow: R(0, 0, 120, 120, 0, '#DCEAF6', 0) + O(60, 86, 26, C.white) + O(60, 46, 18, C.white) + R(46, 22, 28, 8, 2, C.dark) + R(52, 6, 16, 18, 2, C.dark) + dot(54, 44, 2.4) + dot(66, 44, 2.4) + P('M60 50l10 3-10 3z', C.orange, 1.4) +
       line('M42 52q-6 4-4 12', 0) + R(48, 60, 24, 6, 3, C.red, 1.6) + dot(60, 80, 2.4) + dot(60, 92, 2.4) + line('M36 80l-20-14M84 80l20-14', 3, C.brown) + [[14, 20], [100, 30], [24, 50], [96, 60], [30, 104]].map(function (p) { return O(p[0], p[1], 3, C.white, 1.2); }).join(''),
 
@@ -386,6 +406,26 @@
     star: star(60, 60, 50, C.yellow, 2.6)
   };
 
+  /* ---- Christmas, Halloween and Easter on the wall. Still pictures round the edge; the cards themselves stay as he knows them. ---- */
+  function leaf(x, y, a) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')">' + P('M0 0q4-8 10-6 2-6 8-4 5-3 10 4-5 9-10 7-6 5-9 1-6 3-9-2z', C.dgreen, 1.6) + '</g>'; }
+  function holly(x, y, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + (s || 1) + ')">' + leaf(2, 0, 14) + leaf(-2, 2, 160) + O(-3, -1, 4, C.red, 1.6) + O(4, -2, 4, C.red, 1.6) + O(1, 4, 4, C.red, 1.6) + '</g>'; }
+  function bat(x, y, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + P('M0-5l3-5 2 6q9-9 19-5-5 5-5 12-6-3-10 1-4 0-9 5-5-5-9-5-4-4-10-1 0-7-5-12 10-4 19 5l2-6z', '#7D67B8', 1.8) + '<circle cx="-3" cy="-1" r="1.3" fill="#fff"/><circle cx="3" cy="-1" r="1.3" fill="#fff"/></g>'; }
+  function egg(x, y, col, band) { return E(x, y, 9, 12, col, 1.8) + line('M' + (x - 8) + ' ' + y + 'q4-4 8 0t8 0', 2, band); }
+  function flower(x, y, col) { return [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="' + x + '" cy="' + (y - 5) + '" rx="3.600" ry="5" transform="rotate(' + a + ' ' + x + ' ' + y + ')" fill="' + col + '" stroke="' + K + '" stroke-width="1.2"/>'; }).join('') + O(x, y, 3, C.yellow, 1.2); }
+  /* top: one 120 x 40 length of trimming, repeated across the screen (it joins at x = 0 and 120, y = 8). */
+  window.THEMES = {
+    christmas: { paper: '#EAF1EC', corner: '<svg viewBox="-36 -26 72 52">' + holly(0, 0, 1.15) + '</svg>', friend: 'snow_friend', scene: 'christmas',
+      top: function (i) {
+        var o = line('M0 8Q60 44 120 8', 11, K) + line('M0 8Q60 44 120 8', 7.6, C.dgreen), n; for (n = 1; n < 12; n++) { var t = n / 12, x = 120 * t, y = 8 + 36 * 2 * t * (1 - t); o += line('M' + (x - 4).toFixed(1) + ' ' + (y - 5).toFixed(1) + 'l3 5-4 5', 1.6, '#2F7D45'); }
+        return o + [[22, 'yellow'], [41, 'red'], [60, 'blue'], [79, 'yellow'], [98, 'red']].map(function (b) { var t = b[0] / 120, y = 8 + 72 * t * (1 - t); return O(b[0], y + 7, 5, C[b[1]], 1.6) + '<circle cx="' + (b[0] - 1.6) + '" cy="' + (y + 5.4).toFixed(1) + '" r="1.3" fill="#fff" fill-opacity="0.8"/>'; }).join('');
+      }, join: holly(0, 8, .62) },
+    halloween: { paper: '#F1ECF6', corner: '<svg viewBox="-28 -16 56 32">' + bat(0, 0, 1.1) + '</svg>', friend: 'pumpkin', scene: 'pumpkin',
+      top: function (i) { return line('M0 8Q60 32 120 8', 2.4) + ['orange', 'purple', 'orange', 'purple', 'orange'].map(function (c, n) { var x = 14 + n * 23, t = x / 120, y = 8 + 48 * t * (1 - t); return n % 2 ? bat(x, y + 9, .62) : '<g transform="translate(' + (x - 11) + ' ' + (y - 1) + ') scale(.18)">' + ICONS.pumpkin + '</g>'; }).join(''); }, join: star(0, 8, 6, C.yellow, 1.6) },
+    easter: { paper: '#EFF5E9', corner: '<svg viewBox="-18 -16 36 32">' + flower(-6, 3, C.pink) + flower(8, -2, C.purple) + '</svg>', friend: 'easter_bunny', scene: 'egg_hunt',
+      top: function (i) { return line('M0 8Q60 32 120 8', 2.4) + [[14, 'pink', 'white'], [37, 'yellow', 'purple'], [60, 'sky', 'white'], [83, 'green', 'yellow'], [106, 'purple', 'yellow']].map(function (e) { var t = e[0] / 120, y = 8 + 48 * t * (1 - t); return egg(e[0], y + 11, C[e[1]], C[e[2]]); }).join(''); }, join: flower(0, 8, C.pink) }
+  };
+  ICONS.snow_friend = O(60, 82, 28, C.white) + O(60, 42, 19, C.white) + R(43, 20, 34, 7, 2, C.dark) + R(49, 4, 22, 18, 2, C.dark) + R(49, 15, 22, 5, 0, C.red, 1.4) + dot(53, 40, 2.6) + dot(67, 40, 2.6) + P('M60 45l12 3-12 3z', C.orange, 1.4) + line('M52 53q7 5 13 1', 2.2) + R(46, 58, 28, 7, 3, C.red, 1.6) + P('M66 62h8l2 18h-9z', C.red, 1.6) + dot(60, 80, 2.4) + dot(60, 92, 2.4) + line('M34 76L14 62M86 76l20-14', 3, C.brown) + shadow(60, 112, 32);
+
   /* The picture list shown in the editor: [drawing, word, category]. */
   window.PICTURES = [
     ['wake_up', 'wake up', 'Morning'], ['get_up', 'get up', 'Morning'], ['dressed', 'get dressed', 'Morning'], ['shoes', 'shoes on', 'Morning'], ['coat', 'coat on', 'Morning'], ['bag', 'school bag', 'Morning'],
@@ -409,7 +449,9 @@
     ['mummy', 'Mummy', 'People'], ['daddy', 'Daddy', 'People'], ['brother', 'brother', 'People'], ['sister', 'sister', 'People'], ['baby', 'baby', 'People'], ['grandma', 'Grandma', 'People'], ['grandad', 'Grandad', 'People'],
     ['family', 'family', 'People'], ['friends', 'friends', 'People'], ['visitors', 'visitors', 'People'],
     ['christmas', 'Christmas', 'Special'], ['birthday', 'birthday', 'Special'], ['party', 'party', 'Special'], ['presents', 'presents', 'Special'], ['holiday', 'holiday', 'Special'], ['fireworks', 'fireworks', 'Special'],
-    ['easter', 'Easter', 'Special'], ['snow', 'snow', 'Special'],
+    ['stocking', 'stockings', 'Special'], ['santa', 'Santa', 'Special'], ['santa_snack', "Santa's snack", 'Special'], ['christmas_dinner', 'Christmas dinner', 'Food'], ['crackers', 'crackers', 'Special'],
+    ['pumpkin', 'pumpkin', 'Special'], ['costume', 'dress up', 'Special'], ['trick_or_treat', 'trick or treat', 'Special'],
+    ['easter', 'Easter', 'Special'], ['egg_hunt', 'egg hunt', 'Special'], ['easter_egg', 'Easter egg', 'Special'], ['easter_bunny', 'Easter bunny', 'Special'], ['snow', 'snow', 'Special'],
     ['wait', 'wait', 'Support'], ['change', 'change', 'Support'], ['finished', 'finished', 'Support'], ['star', 'all done', 'Support'], ['help', 'help', 'Support'], ['stop', 'stop', 'Support'], ['yes', 'yes', 'Support'], ['no', 'no', 'Support'],
     ['more', 'more', 'Support'], ['choose', 'choose', 'Support'], ['share', 'share', 'Support'], ['sit_down', 'sit down', 'Support'], ['look', 'look', 'Support'], ['listen', 'listen', 'Support'], ['quiet', 'quiet', 'Support'],
     ['ear_defenders', 'ear defenders', 'Support'], ['deep_breaths', 'deep breaths', 'Support'], ['sensory_break', 'sensory break', 'Support'], ['quiet_space', 'quiet space', 'Support']

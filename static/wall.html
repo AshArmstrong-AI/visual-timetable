@@ -51,6 +51,11 @@ header { flex: none; height: 9vh; display: flex; justify-content: space-between;
 @media (max-width: 480px) { .right .tod { display: none; } }  /* a folded phone: the days and the pencil fit, and the phone has its own clock */
 .days { flex: 1 1 0; min-width: 0; } .day { flex: 0 1 auto; min-width: 0; } .right { flex: none; }
 @media (max-aspect-ratio: 65/100) { header { gap: 1vh; } .day { border-width: 0.3vh; } .day.today { font-size: 1.9vh; flex-shrink: 0; } }
+/* Christmas, Halloween, Easter: trimming along the top, a friend beside the next card, a sprig on the big card. Nothing moves. */
+#trim { display: none; } .themed { --trim: 4.6vh; } .themed body, body.themed { background: var(--tpaper); } .themed #trim { display: flex; position: fixed; left: 0; right: 0; top: 0; height: var(--trim); z-index: 1; pointer-events: none; } #trim svg { flex: 1 1 0; min-width: 0; height: 100%; overflow: visible; }
+.themed #app { padding-top: calc(var(--trim) + 1vh); } .themed #next { position: relative; } #next .friend { margin-left: auto; height: 100%; flex: 0 1 11vh; min-width: 7vh; } #next .friend svg { width: 100%; height: 100%; }
+.sprig { position: absolute; right: 2vh; top: -1.6vh; height: 8vh; z-index: 3; pointer-events: none; } .sprig svg { height: 100%; width: auto; display: block; } .idle .scene { height: 24vh; aspect-ratio: 1; } .idle .scene svg { width: 100%; height: 100%; }
+@media (max-width: 480px) { #next .friend { display: none; } .sprig { height: 6vh; right: 1vh; } }
 button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 #pick { position: fixed; inset: 0; background: rgba(43,42,40,.55); display: grid; place-items: center; z-index: 5; } #pick.hide { display: none; }
 .pk { background: #F6F1E8; border-radius: 3vh; padding: 3vh; width: min(86vw, 62vh); max-height: 88vh; overflow-y: auto; display: grid; gap: 1.6vh; } .pk h2 { margin: 0; font-size: 3.4vh; } .pk p { font-size: 2.2vh; margin: 0; }
@@ -58,6 +63,7 @@ button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 </style>
 </head>
 <body>
+<div id="trim" aria-hidden="true"></div>
 <div id="app">
   <header><div class="days" id="days"></div><div class="right"><button class="tod" id="tod" aria-label="Change the part of the day"></button>
     <a id="edit" href="/edit?from=wall" aria-label="Arrange the day"><svg viewBox="0 0 24 24" fill="none" stroke="#5A554C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></a></div></header>
@@ -72,7 +78,7 @@ button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 <script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script>
-var D = null, offset = 0, busy = false, lastKey = '';
+var D = null, build = 0, offset = 0, busy = false, lastKey = '';
 var SUN = '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="24" fill="#F7D36B" stroke="#3A3833" stroke-width="5"/><path d="M60 14v12M60 94v12M14 60h12M94 60h12M27 27l9 9M84 84l9 9M27 93l9-9M84 36l9-9" stroke="#3A3833" stroke-width="5" stroke-linecap="round"/></svg>';
 var AFT = '<svg viewBox="0 0 120 120"><circle cx="60" cy="48" r="22" fill="#F7D36B" stroke="#3A3833" stroke-width="5"/><path d="M12 92c16-12 32-12 48 0s32 12 48 0" fill="none" stroke="#3A3833" stroke-width="5" stroke-linecap="round"/><path d="M60 10v8M24 48h-8M104 48h-8" stroke="#3A3833" stroke-width="5" stroke-linecap="round"/></svg>';
 var NIGHT = '<svg viewBox="0 0 120 120"><path d="M70 18a40 40 0 1 0 32 56a32 32 0 1 1-32-56z" fill="#C9D3EA" stroke="#3A3833" stroke-width="5" stroke-linejoin="round"/><path d="M26 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM44 52l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#F7D36B" stroke="#3A3833" stroke-width="2.5" stroke-linejoin="round"/></svg>';
@@ -120,10 +126,22 @@ function sleepLast(t, steps, done, n) {
 }
 function finWord(w) { var b = document.getElementById('fin'); b.lastChild.textContent = w; b.setAttribute('aria-label', w === 'finished' ? 'Finished' : 'Show ' + w); }
 
+var asked = (/[?&]theme=(\w+)/.exec(location.search) || [])[1], TH = null, thKey = '';   // ?theme=easter shows one early
+function theme(n) {
+  var k = asked || ((D.settings || {}).theme === 'off' ? '' : themeOn(n)), w = innerWidth, id = k + w + 'x' + innerHeight; if (id === thKey) return; thKey = id; lastKey = '';
+  TH = THEMES[k] || null; document.body.classList.toggle('themed', !!TH); if (!TH) return;
+  document.body.style.setProperty('--tpaper', TH.paper);
+  var c = Math.max(2, Math.round(w / (innerHeight * .138))), h = w / c / 3; document.body.style.setProperty('--trim', h.toFixed(1) + 'px');
+  for (var o = '', i = 0; i < c; i++) o += '<svg viewBox="0 0 120 40">' + TH.top(i) + (i ? TH.join : '') + '</svg>';
+  document.getElementById('trim').innerHTML = o;
+}
+function sprig() { return TH ? '<div class="sprig" aria-hidden="true">' + TH.corner + '</div>' : ''; }
+function drawn(k) { return TH ? '<svg viewBox="0 0 120 120" aria-hidden="true">' + ICONS[TH[k]] + '</svg>' : ''; }
+
 function render() {
   if (!D) return;
   var n = new Date(Date.now() + offset), t = D.today, L = D.library;
-  header(n);
+  header(n); theme(n);
   var steps = (t.steps || []).filter(function (s) { return L[s.lib]; }), done = t.done || 0, all = steps.length && done >= steps.length, night = !all && sleepLast(t, steps, done, n);
   var strip = document.getElementById('strip'), nowEl = document.getElementById('now'), next = document.getElementById('next'), fin = document.getElementById('fin'), then = document.getElementById('then');
   var item = function (s) { return L[s.lib]; }, ft = (D.settings || {}).mode === 'firstthen';
@@ -142,14 +160,14 @@ function render() {
         // After a routine like Bedtime: show what the next day is, named by its weekday so it stays right after midnight.
         var p = t.date.split('-'), nd = new Date(+p[0], +p[1] - 1, +p[2] + 1), dc = dayCard(nd);
         nowEl.style.setProperty('--nfs', wordSize(dc.label.length));
-        nowEl.innerHTML = '<div class="tag">' + FULLDAYS[nd.getDay()] + '</div>' + card(dc.item, { label: dc.label, stroke: 2.6 });
+        nowEl.innerHTML = '<div class="tag">' + FULLDAYS[nd.getDay()] + '</div>' + card(dc.item, { label: dc.label, stroke: 2.6 }) + sprig();
         key += '|' + isoDay(nd) + dc.label;
       } else {
-        nowEl.innerHTML = '<div class="tag">finished</div>' + card({ label: 'all done!', img: 'icon:star', cat: 'Support' }, { colour: '#2F7A6B', stroke: 3 });
+        nowEl.innerHTML = '<div class="tag">finished</div>' + card({ label: 'all done!', img: 'icon:star', cat: 'Support' }, { colour: '#2F7A6B', stroke: 3 }) + sprig();
       }
       if (ft) strip.classList.add('hide');
     } else {
-      nowEl.innerHTML = '<div class="idle"><div class="clock">' + hhmm(n) + '</div><div class="msg">' + (nr ? esc(nr.name) + ' ' + when : '') + '</div></div>';
+      nowEl.innerHTML = '<div class="idle">' + (TH ? '<div class="scene">' + drawn('scene') + '</div>' : '') + '<div class="clock">' + hhmm(n) + '</div><div class="msg">' + (nr ? esc(nr.name) + ' ' + when : '') + '</div></div>';
     }
     if (star) key += '|star';
     if (key !== lastKey && (star || lastKey.indexOf('|star') > 0)) { nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop'); }
@@ -163,7 +181,7 @@ function render() {
   if (key !== lastKey) {
     var w = cur.label || ci.label, ln = w.length;
     nowEl.style.setProperty('--nfs', wordSize(ln, ft && nx));
-    nowEl.innerHTML = '<div class="tag">' + (ft ? 'first' : 'now') + '</div>' + card(ci, { label: cur.label, stroke: 2.6 });
+    nowEl.innerHTML = '<div class="tag">' + (ft ? 'first' : 'now') + '</div>' + card(ci, { label: cur.label, stroke: 2.6 }) + sprig();
     nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop');
   }
   if (ft) {
@@ -177,8 +195,9 @@ function render() {
     }
   } else if (nx) {
     next.classList.remove('hide');
-    next.innerHTML = card(item(nx), { label: nx.label }) + '<div><div class="lbl">' + (nx.lib === 'change' ? 'something different' : 'next') + '</div><div class="w">' + esc(nx.label || item(nx).label) + '</div></div>';
+    next.innerHTML = card(item(nx), { label: nx.label }) + '<div><div class="lbl">' + (nx.lib === 'change' ? 'something different' : 'next') + '</div><div class="w">' + esc(nx.label || item(nx).label) + '</div></div>' + (TH ? '<div class="friend">' + drawn('friend') + '</div>' : '');
     var nl = (nx.label || item(nx).label).length; next.style.setProperty('--xfs', nl <= 12 ? '5.4vh' : nl <= 20 ? '4.2vh' : '3.4vh');
+    var fr = next.querySelector('.friend'); if (fr && next.scrollWidth > next.clientWidth + 1) fr.remove();   // a long word keeps the space
     next.style.borderColor = nx.lib === 'change' ? '#E2574C' : '#C9C2B6';
   } else next.classList.add('hide');
   lastKey = key;
@@ -188,6 +207,7 @@ function poll() {
   api('/api/data?since=' + (D ? D.version : '')).then(function (j) {
     document.getElementById('offline').classList.add('hide');
     offset = j.server_time * 1000 - Date.now();
+    if (build && j.build && j.build !== build) return location.reload(); build = j.build || build;   // a new version was installed
     if (!j.same) { D = j; lastKey = ''; }
     render();
   }).catch(function () { document.getElementById('offline').classList.remove('hide'); });
@@ -212,7 +232,7 @@ document.getElementById('pick').addEventListener('click', function (e) {
   if (b && b.dataset.r) api('/api/today/load', { routine: b.dataset.r }).then(poll);
   pickClose();
 });
-poll(); setInterval(poll, 2000);
+poll(); setInterval(poll, 2000); if (document.fonts) document.fonts.ready.then(function () { lastKey = ''; render(); });
 </script>
 </body>
 </html>

@@ -11,6 +11,7 @@ IMG_DIR = os.path.join(DATA_DIR, 'img')
 DATA_FILE = os.path.join(DATA_DIR, 'data.json')
 PORT = int(os.environ.get('TIMETABLE_PORT', '8080'))
 os.makedirs(IMG_DIR, exist_ok=True)
+BUILD = int(max(os.path.getmtime(os.path.join(STATIC, f)) for f in os.listdir(STATIC)))     # the wall reloads itself after an update
 
 try:
     from zoneinfo import ZoneInfo
@@ -102,8 +103,8 @@ DEFAULT = {
                             'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'park', 'snack']},
         'holiday_morning': HOLIDAY_MORNING,
     },
-    # School holidays: no school routines on these days. the school School
-    # calendar 2026-27 (holidays, staff training and bank holidays). Edit in Routines > School holidays.
+    # School holidays: no school routines on these days (holidays,
+    # staff training and bank holidays, 2026-27). Edit in Routines > School holidays.
     'holidays': SCHOOL_2026_27,
     # Wall layout: 'full' (today strip, now, next) or 'firstthen' (two big cards).
     'settings': {'mode': 'full'},
@@ -140,7 +141,7 @@ def migrate():
             DATA['routines']['holiday_morning'] = json.loads(json.dumps(HOLIDAY_MORNING))
         done.append('when')
         save()
-    if 'school-2026-27' not in done:
+    if not any(m.endswith('-2026-27') for m in done):
         # Swap the council dates for the school's own, unless the list was already edited.
         if DATA.get('holidays') in (None, [], NORFOLK_2026_27):
             DATA['holidays'] = json.loads(json.dumps(SCHOOL_2026_27))
@@ -215,6 +216,75 @@ def save(bump=True):
     with open(tmp, 'w') as f:
         json.dump(DATA, f, indent=1)
     os.replace(tmp, DATA_FILE)
+
+# ---- Christmas, Halloween and Easter
+def easter(y):
+    """Easter Sunday (Gregorian calendar)."""
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    return datetime.date(y, (h + l - 7 * m + 114) // 31, (h + l - 7 * m + 114) % 31 + 1)
+
+# morning: cards slotted into that day's usual morning, as (card, before these cards). They never replace his usual steps.
+SPECIAL_DAYS = {
+    'christmas': {'day': lambda y: datetime.date(y, 12, 25), 'card': ('christmas', 'Christmas Day'),
+                  'morning': [('stocking', ['breakfast', 'dressed']), ('presents', ['play', 'park', 'go_out', 'snack'])],
+                  'extra': {'name': 'Christmas Day', 'start': '13:00', 'steps': ['christmas_dinner', 'crackers', 'play', 'tv']},
+                  'also': ['santa_snack']},
+    'halloween': {'day': lambda y: datetime.date(y, 10, 31), 'card': ('pumpkin', 'Halloween'), 'morning': [],
+                  'extra': {'name': 'Halloween', 'start': '16:30', 'steps': ['costume', 'pumpkin', 'trick_or_treat']}, 'also': []},
+    'easter': {'day': easter, 'card': ('easter', 'Easter Sunday'),
+               'morning': [('egg_hunt', ['play', 'park', 'go_out', 'snack'])], 'extra': None, 'also': []},
+}
+SPECIAL_CARDS = {
+    'christmas': ('Christmas', 'Special'), 'stocking': ('stockings', 'Special'), 'presents': ('presents', 'Special'),
+    'christmas_dinner': ('Christmas dinner', 'Food'), 'crackers': ('crackers', 'Special'), 'santa_snack': ("Santa's snack", 'Special'),
+    'costume': ('dress up', 'Special'), 'pumpkin': ('pumpkin', 'Special'), 'trick_or_treat': ('trick or treat', 'Special'),
+    'easter': ('Easter', 'Special'), 'egg_hunt': ('egg hunt', 'Special'),
+}
+
+def special_card(k):
+    """The library id for one of these cards: one already there with the same picture, else a new one."""
+    L = DATA['library']
+    if k in L:
+        return k
+    if k not in SPECIAL_CARDS:
+        return None
+    found = next((a for a, it in L.items() if it.get('img') == 'icon:' + k), None)
+    if not found:
+        L[k] = lib(SPECIAL_CARDS[k][0], SPECIAL_CARDS[k][1], 10, k)
+    return found or k
+
+def plan_special_days():
+    """Two weeks ahead, makes a plan for a special day. Once only, and never over a plan already made, so it can be changed or removed."""
+    today = now().date(); made = DATA.setdefault('specialDays', []); did = False
+    for name, s in SPECIAL_DAYS.items():
+        for y in (today.year, today.year + 1):
+            d = s['day'](y); key = '%s-%d' % (name, y); iso = d.isoformat()
+            if key in made or not 0 <= (d - today).days <= 14:
+                continue
+            made.append(key); did = True
+            for k in s['also']:
+                special_card(k)
+            if iso not in DATA.setdefault('dayCards', {}) and not is_school_day(d):
+                DATA['dayCards'][iso] = {'lib': special_card(s['card'][0]), 'label': s['card'][1]}
+            if DATA.get('plans', {}).get(iso):
+                continue
+            plan = {}
+            am = next((rid for st, rid in routines_for_day(d) if st < '12:00'), None)
+            if am and s['morning'] and not is_school_day(d):
+                steps = list(DATA['routines'][am]['steps'])
+                for k, before in s['morning']:
+                    c = special_card(k)
+                    if c not in steps:
+                        steps.insert(next((i for i, x in enumerate(steps) if x in before), len(steps)), c)
+                plan['routines'] = {am: {'steps': steps}}
+            if s['extra']:
+                plan['extra'] = {'x_' + name: dict(s['extra'], steps=[c for c in map(special_card, s['extra']['steps']) if c], tomorrow=False)}
+            if plan:
+                DATA.setdefault('plans', {})[iso] = plan
+    return did
 
 def new_id(prefix='a'):
     return prefix + '_' + uuid.uuid4().hex[:8]
@@ -299,6 +369,7 @@ def start_routine(rid):
 
 def scheduler():
     """Loads each routine automatically at its start time on its days."""
+    checked = ''
     while True:
         try:
             with LOCK:
@@ -306,6 +377,10 @@ def scheduler():
                 t = DATA['today']
                 if t.get('autoDate') != today:
                     t['autoDate'] = today; t['autoLoaded'] = []
+                if today != checked:
+                    checked = today
+                    if plan_special_days():
+                        save()
                 due = [(st, rid) for st, rid in routines_for_day(n.date()) if st <= hm and rid not in t['autoLoaded']]
                 if due:
                     due.sort()
@@ -422,8 +497,8 @@ class H(BaseHTTPRequestHandler):
             since = parse_qs(u.query).get('since', [''])[0]
             with LOCK:
                 if since and since == str(DATA['version']):
-                    return self.send(200, {'version': DATA['version'], 'same': True, 'server_time': time.time()})
-                return self.send(200, dict(DATA, cats=CATS, server_time=time.time()))
+                    return self.send(200, {'version': DATA['version'], 'same': True, 'server_time': time.time(), 'build': BUILD})
+                return self.send(200, dict(DATA, cats=CATS, server_time=time.time(), build=BUILD))
         if p == '/api/current':
             with LOCK:
                 return self.send(200, current())
@@ -524,6 +599,9 @@ class H(BaseHTTPRequestHandler):
             R[rid] = r
             return {'ok': True, 'id': rid}
         if p == '/api/settings':
+            if b.get('theme') in ('auto', 'off'):
+                DATA.setdefault('settings', {})['theme'] = b['theme']
+                return {'ok': True}
             m = b.get('mode')
             if m not in ('full', 'firstthen'):
                 raise ValueError('mode must be full or firstthen')

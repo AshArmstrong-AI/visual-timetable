@@ -35,6 +35,15 @@ function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).pad
 // Monday to Friday and not inside a school holiday (holidays: [{start, end, name}] as YYYY-MM-DD).
 function holidayOn(d, holidays) { var s = isoDay(d); return (holidays || []).filter(function (h) { return h.start <= s && s <= h.end; })[0] || null; }
 function isSchoolDay(d, holidays) { var w = d.getDay(); return w !== 0 && w !== 6 && !holidayOn(d, holidays); }
+// Easter Sunday (Gregorian calendar), then which of the three themes a day has, if any.
+function easterDay(y) {
+  var f = Math.floor, a = y % 19, b = f(y / 100), c = y % 100, h = (19 * a + b - f(b / 4) - f((b - f((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * f(c / 4) - h - c % 4) % 7, m = f((a + 11 * h + 22 * l) / 451);
+  return new Date(y, f((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+}
+function themeOn(d) {
+  var m = d.getMonth() + 1, day = d.getDate(), e = easterDay(d.getFullYear()), left = Math.round((e - new Date(d.getFullYear(), d.getMonth(), day)) / 864e5);
+  return m === 12 ? 'christmas' : m === 10 && day >= 24 ? 'halloween' : left <= 7 && left >= -1 ? 'easter' : '';
+}
 // Days are 0 = Monday ... 6 = Sunday. when: 'always' | 'school' | 'holiday'.
 function routineApplies(r, d, holidays) {
   if ((r.days || []).indexOf((d.getDay() + 6) % 7) < 0) return false;
