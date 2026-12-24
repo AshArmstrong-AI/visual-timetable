@@ -95,9 +95,9 @@ DEFAULT = {
         'school_morning': {'name': 'School morning', 'start': '07:00', 'days': [0, 1, 2, 3, 4], 'when': 'school',
                            'steps': ['toilet', 'dressed', 'breakfast', 'teeth', 'shoes', 'car']},
         'after_school': {'name': 'After school', 'start': '15:30', 'days': [0, 1, 2, 3, 4], 'when': 'school',
-                         'steps': ['snack', 'play', 'tidy', 'dinner', 'tv']},
-        'bedtime': {'name': 'Bedtime', 'start': '18:30', 'days': [0, 1, 2, 3, 4, 5, 6], 'tomorrow': True,
-                    'steps': ['bath', 'pyjamas', 'teeth', 'story', 'sleep']},
+                         'steps': ['snack', 'play', 'tidy', 'tv']},
+        'bedtime': {'name': 'Bedtime', 'start': '18:00', 'days': [0, 1, 2, 3, 4, 5, 6], 'tomorrow': True,
+                    'steps': ['dinner', 'bath', 'pyjamas', 'teeth', 'story', 'sleep']},
         'weekend_morning': {'name': 'Weekend morning', 'start': '07:30', 'days': [5, 6],
                             'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'park', 'snack']},
         'holiday_morning': HOLIDAY_MORNING,
@@ -158,6 +158,22 @@ def migrate():
             if img.startswith('sym:'):
                 item['img'] = 'icon:' + aid if aid in DEFAULT['library'] else 'icon:star'
         done.append('drawings-back')
+        save()
+    if 'evening-1800' not in done:
+        # The evening starts at 18:00 with dinner, and after school at 15:30. Everything else in them stays as it was.
+        R, L = DATA['routines'], DATA['library']
+        meal = lambda s: s == 'dinner' or L.get(s, {}).get('label', '').strip().lower() in ('dinner', 'tea')
+        if 'bedtime' in R:
+            old = R.get('after_school', {}).get('steps', [])
+            card = next((s for s in R['bedtime']['steps'] + old if meal(s) and s in L), 'dinner')
+            L.setdefault(card, json.loads(json.dumps(DEFAULT['library']['dinner'])))
+            R['bedtime']['start'] = '18:00'
+            R['bedtime']['steps'] = [card] + [s for s in R['bedtime']['steps'] if not meal(s)]
+            if 'after_school' in R:
+                R['after_school']['steps'] = [s for s in old if not meal(s)]
+        if 'after_school' in R:
+            R['after_school']['start'] = '15:30'
+        done.append('evening-1800')
         save()
 
 def parse_day(s):
