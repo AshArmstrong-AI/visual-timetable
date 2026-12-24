@@ -129,6 +129,7 @@ def load():
         migrate()
     else:
         DATA = json.loads(json.dumps(DEFAULT))
+        migrate()
         save(bump=False)
 
 def migrate():
@@ -177,6 +178,14 @@ def migrate():
         done.append('evening-1800')
         save()
 
+    if 'templates' not in done:
+        for rid, r in TEMPLATES.items():
+            steps = [s for s in r['steps'] if s in DATA['library']]
+            if steps:
+                DATA['routines'].setdefault(rid, dict(r, steps=steps, days=[], when='always', tomorrow=False))
+        done.append('templates')
+        save()
+
 def parse_day(s):
     return datetime.date.fromisoformat(s)
 
@@ -206,6 +215,9 @@ def tidy_plans():
     today = now().date().isoformat(); plans = DATA.setdefault('plans', {})
     for k in list(plans):
         pl = plans[k]
+        for part in ('routines', 'extra'):
+            if part in pl and not pl[part]:
+                del pl[part]
         if k < today or not (pl.get('routines') or pl.get('extra')):
             del plans[k]
 
@@ -337,6 +349,67 @@ def star_due(t):
 
 def sleep_waiting(t, today):
     return bool(t.get('steps')) and t['done'] == len(t['steps']) - 1 and ends_with_sleep(t) and t['date'] < today
+
+# ---- The week planner: a template (any routine) chosen for the morning, afternoon or evening of a day
+PARTS = {'morning': ('00:00', '12:00', '07:30'), 'afternoon': ('12:00', '17:00', '13:00'), 'evening': ('17:00', '24:00', '18:00')}
+
+TEMPLATES = {      # to choose from in the planner; they have no days of their own, so nothing changes until one is chosen
+    't_out_morning': {'name': 'Going-out morning', 'start': '07:30', 'steps': ['toilet', 'breakfast', 'dressed', 'teeth', 'shoes', 'car']},
+    't_home_afternoon': {'name': 'Afternoon at home', 'start': '13:00', 'steps': ['play', 'drawing', 'snack', 'tv']},
+    't_park_afternoon': {'name': 'Park afternoon', 'start': '13:00', 'steps': ['shoes', 'park', 'home', 'snack']},
+    't_swim_afternoon': {'name': 'Swimming afternoon', 'start': '13:00', 'steps': ['car', 'swimming', 'home', 'snack']},
+    't_shop_afternoon': {'name': 'Shopping afternoon', 'start': '13:00', 'steps': ['shoes', 'shop', 'home', 'play']},
+}
+
+def part_of(start):
+    return next((p for p, (a, z, _) in PARTS.items() if start and a <= start < z), None)
+
+def usual_in(d, part):
+    return [rid for rid, r in DATA['routines'].items() if routine_applies(r, d) and part_of(r.get('start')) == part]
+
+def set_part(d, part, choice, start=''):
+    """choice: a routine id, 'usual' or 'none'. Takes the place of everything in that part of day d; other parts stay as they are."""
+    r = DATA['routines'].get(choice)
+    if choice not in ('usual', 'none') and not r:
+        raise ValueError('unknown template')
+    if r:
+        own = r.get('start') or ''
+        start = start or (own if part_of(own) == part else PARTS[part][2])
+        if part_of(start) != part:
+            raise ValueError('%s is not in the %s' % (start, part))
+    pl = DATA.setdefault('plans', {}).setdefault(d.isoformat(), {})
+    ex, rs, usual = pl.setdefault('extra', {}), pl.setdefault('routines', {}), usual_in(d, part)
+    for x in [x for x, v in ex.items() if part_of(v.get('start')) == part]:
+        del ex[x]
+    same = r and choice in usual and start == r.get('start')
+    for u in usual:
+        if choice == 'usual' or same and u == choice:
+            rs.pop(u, None)
+        else:
+            rs[u] = {'skip': True}
+    if r and not same:
+        # The template is part of the id, so changing today's plan starts the new one even if the old one had begun.
+        ex['x_%s_%s' % (part, choice)] = {'name': r['name'], 'start': start, 'steps': list(r['steps']), 'tomorrow': bool(r.get('tomorrow')), 'tpl': choice}
+
+def special_dates():
+    y = now().year
+    return {s['day'](n) for s in SPECIAL_DAYS.values() for n in (y, y + 1)}
+
+def copy_week(src, dst):
+    """Makes the week starting dst look like the one starting src. Leaves alone the past, Christmas Day and the like, and any
+    day where one is a school day and the other is not. Returns the days left alone."""
+    left, today, special = [], now().date(), special_dates()
+    for i in range(7):
+        a, b = src + datetime.timedelta(days=i), dst + datetime.timedelta(days=i)
+        if b < today or a < today and not plan_for(a) or a in special or b in special or is_school_day(a) != is_school_day(b):
+            left.append(b.isoformat()); continue
+        # The two days are the same kind, so the same usual routines apply and the plan can be copied as it is.
+        pl = json.loads(json.dumps(plan_for(a)))
+        if pl:
+            DATA.setdefault('plans', {})[b.isoformat()] = pl
+        else:
+            DATA.get('plans', {}).pop(b.isoformat(), None)
+    return left
 
 def load_routine(rid):
     r = routine_on(rid, now().date())
@@ -597,6 +670,11 @@ class H(BaseHTTPRequestHandler):
             r['when'] = w if w in ('always', 'school', 'holiday') else 'always'
             r['tomorrow'] = bool(b.get('tomorrow', r.get('tomorrow', False)))
             R[rid] = r
+            # Days already planned with this template follow its new steps, unless that day was changed by hand.
+            for d, pl in DATA.get('plans', {}).items():
+                for x in pl.get('extra', {}).values():
+                    if x.get('tpl') == rid and d > now().date().isoformat():
+                        x.update(name=r['name'], steps=list(r['steps']), tomorrow=r['tomorrow'])
             return {'ok': True, 'id': rid}
         if p == '/api/settings':
             if b.get('theme') in ('auto', 'off'):
@@ -646,6 +724,25 @@ class H(BaseHTTPRequestHandler):
                 rs[rid] = {'steps': [x for x in b.get('steps', []) if x in L]}
             tidy_plans()
             return {'ok': True}
+        if p == '/api/plan/part':
+            # {dates: [...], part, choice: routine id | 'usual' | 'none', start?} fills one part of one or more days.
+            if b.get('part') not in PARTS:
+                raise ValueError('unknown part of the day')
+            days = [parse_day(x) for x in b.get('dates', [])][:14]
+            for d in days:
+                if d < now().date():
+                    raise ValueError('that day has gone')
+            for d in days:
+                st = b.get('start') or ''
+                set_part(d, b['part'], b.get('choice'), st if re.match(r'^([01]\d|2[0-3]):[0-5]\d$', st) else '')
+            tidy_plans()
+            return {'ok': True}
+        if p == '/api/plan/copyweek':
+            a, z = parse_day(b.get('from', '')), parse_day(b.get('to', ''))
+            if a.weekday() or z.weekday() or a == z:
+                raise ValueError('weeks start on a Monday')
+            left = copy_week(a, z); tidy_plans()
+            return {'ok': True, 'left': left}
         if p == '/api/plan/extra':
             # {date, id?, name, start, steps, tomorrow?} adds or changes something special for that day.
             d = parse_day(b.get('date', '')).isoformat()

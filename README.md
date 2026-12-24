@@ -45,6 +45,13 @@ Data lives in `/var/lib/timetable` and is never touched by updates.
 
 Built-in routine ids: `school_morning`, `after_school`, `bedtime`, `weekend_morning`, `holiday_morning`. Routines you create get ids starting `r_` (see `/api/data`).
 
+## Planning a week
+
+**Plan** in the editor shows seven days, each with a morning (before 12:00), afternoon (to 17:00) and evening. Tap a box, choose a template and the days that get it. A template is any routine; ones with no days of their own never start by themselves. A week can be copied to the next one: days that have gone, Christmas Day, Halloween and Easter Sunday, and days where only one of the two is a school day are left alone. Changing a template changes the days already planned with it, from tomorrow on.
+
+- `POST /api/plan/part` with `{"dates": ["2026-12-28"], "part": "afternoon", "choice": "<routine id>|usual|none", "start": "13:30"}`
+- `POST /api/plan/copyweek` with `{"from": "<Monday>", "to": "<Monday>"}`
+
 ## Christmas, Halloween and Easter
 
 The wall is decorated for the whole of December, 24 to 31 October, and from Palm Sunday to Easter Monday. Nothing moves, and the cards keep their usual pictures and colours. Turn it off in the editor (Today), or see one early at `/wall?theme=christmas`, `halloween` or `easter`.

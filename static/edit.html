@@ -94,6 +94,13 @@ nav svg { width: 24px; height: 24px; }
 .rcard .tag.sp { background: #FBF0D2; color: #7A5A0E; }
 .rcard.special { border-color: #E8C766; }
 .rcard.changed { border-color: #8CC7B8; }
+.wkbar { display: flex; align-items: center; gap: 8px; } .wkbar .nm { flex: 1; text-align: center; font: 700 18px Andika, sans-serif; } .wkbar .sq { width: 46px; height: 46px; }
+.week { display: grid; grid-template-columns: 50px repeat(3, minmax(0, 1fr)); gap: 6px; } .week .hd { font-size: 12px; font-weight: 700; color: #5A554C; text-align: center; }
+.wd { border: 1.5px solid #DDD5C7; background: #FFFFFF; border-radius: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #5A554C; padding: 0; min-width: 0; } .wd b { font-size: 19px; color: var(--ink); } .wd.today { background: #F2B33D; border-color: #E07A2E; color: var(--ink); } .wd i { font-style: normal; font-size: 10.5px; }
+.wc { min-height: 76px; border: 1.5px solid #DDD5C7; background: #FFFFFF; border-radius: 13px; padding: 7px 6px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; min-width: 0; color: var(--ink); } .wc.set { border-color: #8CC7B8; background: #EEF8F4; } .wc.sp { border-color: #E8C766; background: #FDF7E5; } .wc.none { border-style: dashed; color: #6F695E; background: transparent; } .wc:disabled, .wd.gone { opacity: .45; }
+.wc .w { font-size: 12.5px; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .wc .w2 { font-size: 11px; color: #5A554C; } .wc .pics { display: flex; gap: 2px; overflow: hidden; } .wc .pics svg, .wc .pics img { width: 22px !important; height: 22px !important; flex: none; }
+.tp { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border: 2px solid #DDD5C7; background: #FFFFFF; border-radius: 15px; padding: 10px 12px; margin-bottom: 8px; color: var(--ink); } .tp.on { border-color: var(--teal); background: #EEF8F4; } .tp .nm { font-weight: 700; font-size: 15.5px; } .tp .mini { margin-top: 6px; } .tp .mini .vc { width: 34px; height: 34px; } .tp > div { min-width: 0; flex: 1; }
+.sheet .foot { position: sticky; bottom: -24px; background: var(--paper); padding: 10px 0 20px; margin-bottom: -24px; }
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #FFFFFF; padding: 10px 16px; border-radius: 99px; font-size: 14px; z-index: 20; }
 </style>
 </head>
@@ -109,7 +116,7 @@ nav svg { width: 24px; height: 24px; }
 var WHEN = { always: 'Every chosen day', school: 'School days only', holiday: 'Holidays only' };
 var D = null, ui = { tab: 'today', cat: 'All', q: '', pick: null, routine: null, planDate: null, planEdit: null };
 var $ = function (id) { return document.getElementById(id); };
-var NAV = { today: ['Today', 'M4 6h16M4 12h16M4 18h10'], library: ['Library', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], routines: ['Routines', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'], plan: ['Plan ahead', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3v3H8z'] };
+var NAV = { today: ['Today', 'M4 6h16M4 12h16M4 18h10'], library: ['Library', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], routines: ['Routines', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'], plan: ['Plan', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3v3H8z'] };
 
 function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
 function fail(e) { toast(e.message || 'Something went wrong'); }
@@ -187,7 +194,7 @@ function drawRoutines() {
   var h = Object.keys(D.routines).map(function (id) {
     var r = D.routines[id], days = r.days.length === 7 ? 'every day' : r.days.map(function (x) { return DAYS[x]; }).join(' ');
     var wn = r.when === 'school' ? ' · school days' : r.when === 'holiday' ? ' · holidays' : '';
-    return '<div class="rcard"><div class="top"><div><div class="nm">' + esc(r.name) + '</div><div class="sub">' + (r.start ? r.start + ' · ' + days + wn : 'not scheduled') + ' · ' + r.steps.length + ' steps</div></div>' +
+    return '<div class="rcard"><div class="top"><div><div class="nm">' + esc(r.name) + '</div><div class="sub">' + (!r.days.length ? 'template, for Plan' : r.start ? r.start + ' · ' + days + wn : 'not scheduled') + ' · ' + r.steps.length + ' steps</div></div>' +
       '<div class="btns" style="flex:none"><button class="chip" data-edit="' + id + '">Edit</button><button class="chip on" data-load="' + id + '">Use now</button></div></div>' +
       '<div class="mini">' + r.steps.map(function (s) { return card(lib(s)); }).join('') + '</div></div>';
   }).join('');
@@ -229,12 +236,69 @@ var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'A
 function dayFromIso(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function hasPlan(iso) { var pl = (D.plans || {})[iso]; return !!(pl && ((pl.extra && Object.keys(pl.extra).length) || (pl.routines && Object.keys(pl.routines).length))) || !!(D.dayCards || {})[iso]; }
 
+/* ---- The week: a template for the morning, afternoon and evening of each day ---- */
+var PARTS = [['morning', '00:00', '12:00'], ['afternoon', '12:00', '17:00'], ['evening', '17:00', '24:00']];
+function partOf(s) { var p = PARTS.filter(function (x) { return s && x[1] <= s && s < x[2]; })[0]; return p ? p[0] : ''; }
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function monday(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+function planTabs() { return '<div class="days"><button class="' + (ui.day ? '' : 'on') + '" data-act="wkview">Week</button><button class="' + (ui.day ? 'on' : '') + '" data-act="dayview">One day</button></div>'; }
+function shortDate(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); }
+function drawWeek() {
+  var now = new Date(), t0 = isoDay(now), m = ui.week ? dayFromIso(ui.week) : monday(now), first = isoDay(m) === isoDay(monday(now)); ui.week = isoDay(m);
+  $('title').textContent = 'Plan the week'; $('sub').textContent = 'Tap a box to choose what that part of the day looks like.';
+  var h = planTabs() + '<div class="wkbar"><button class="sq" data-wk="-7" aria-label="Week before"' + (first ? ' disabled style="opacity:.35"' : '') + '>◀</button><div class="nm">' + (first ? 'This week' : shortDate(m) + ' – ' + shortDate(addDays(m, 6))) + '</div><button class="sq" data-wk="7" aria-label="Week after">▶</button></div>';
+  h += '<div class="week"><span></span>' + PARTS.map(function (p) { return '<div class="hd">' + p[0] + '</div>'; }).join('');
+  for (var i = 0; i < 7; i++) {
+    var d = addDays(m, i), iso = isoDay(d), gone = iso < t0, list = dayRoutines(d, D), pl = (D.plans || {})[iso] || {}, dc = (D.dayCards || {})[iso];
+    h += '<button class="wd' + (iso === t0 ? ' today' : '') + (gone ? ' gone' : '') + '" data-wday="' + iso + '"' + (gone ? ' disabled' : '') + ' aria-label="Everything on ' + FULLDAY[d.getDay()] + '">' + DAYS[i] + '<b>' + d.getDate() + '</b><i>' + (isSchoolDay(d, D.holidays) ? 'school' : holidayOn(d, D.holidays) ? 'holiday' : '') + '</i></button>';
+    PARTS.forEach(function (p) {
+      var rs = list.filter(function (r) { return partOf(r.start) === p[0]; }), r = rs[0], tpl = r && r.special && ((pl.extra || {})[r.id] || {}).tpl;
+      var skipped = Object.keys(pl.routines || {}).some(function (id) { return pl.routines[id].skip && D.routines[id] && partOf(D.routines[id].start) === p[0]; });
+      h += '<button class="wc' + (!r ? ' none' : rs.some(function (x) { return x.special; }) && !tpl || r.changed ? ' sp' : tpl ? ' set' : '') + '" data-cell="' + iso + ',' + p[0] + '"' + (gone ? ' disabled' : '') + '>' +
+        (r ? '<span class="w">' + esc(r.name) + (rs.length > 1 ? ' +' + (rs.length - 1) : '') + '</span><span class="w2">' + r.start + '</span><span class="pics">' + r.steps.slice(0, 4).map(function (s) { return picture(lib(s).img); }).join('') + '</span>' : '<span class="w">' + (skipped ? 'Nothing' : '+') + '</span>') + '</button>';
+    });
+  }
+  h += '</div><div class="note">White is the usual day. Green is a template you chose. Yellow is something special or changed for that day.</div>' +
+    '<div class="btns"><button class="btn" data-act="wkcopy">Copy to the next week</button><button class="btn" data-act="wkclear">Back to usual</button></div>' +
+    '<button class="btn pri" data-act="newtpl">+ New template</button><div class="note">Templates are your routines. Change their steps under Routines.</div>';
+  $('main').innerHTML = h;
+}
+/* Choosing for one box: pick a template, the time, and which days of that week get it. */
+function openCell(iso, part) {
+  var d = dayFromIso(iso), m = monday(d), t0 = isoDay(new Date()), pl = (D.plans || {})[iso] || {}, cur = dayRoutines(d, D).filter(function (r) { return partOf(r.start) === part; })[0];
+  var tpl = cur && (cur.special ? ((pl.extra || {})[cur.id] || {}).tpl : cur.changed ? '' : cur.id);
+  var P = { choice: tpl || (cur ? '' : 'none'), start: tpl ? cur.start : '', days: [iso] };
+  var ids = Object.keys(D.routines).filter(function (id) { return D.routines[id].steps.length; }).sort(function (a, b) { return (partOf(D.routines[b].start) === part) - (partOf(D.routines[a].start) === part); });
+  function show() {
+    var old = document.querySelector('.sheet .in'), y = old ? old.scrollTop : 0, opt = function (id, nm, sub, st) { return '<button class="tp' + (P.choice === id ? ' on' : '') + '" data-tp="' + id + '"><div><div class="nm">' + esc(nm) + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (st ? '<div class="mini">' + st.slice(0, 7).map(function (s) { return card(lib(s)); }).join('') + '</div>' : '') + '</div></button>'; }, split = false;
+    $('sheet').innerHTML = '<div class="sheet"><div class="in" role="dialog" aria-label="Choose a template"><h2>' + FULLDAY[d.getDay()] + ' ' + part + '</h2>' +
+      '<label class="f">Use it on</label><div class="days">' + DAYS.map(function (n, i) { var x = isoDay(addDays(m, i)); return '<button data-dy="' + x + '" class="' + (P.days.indexOf(x) >= 0 ? 'on' : '') + '"' + (x < t0 ? ' disabled style="opacity:.35"' : '') + '>' + n + '</button>'; }).join('') + '</div>' +
+      '<label class="f">What happens</label>' + opt('usual', 'The usual', 'Whatever normally runs on that day') + opt('none', 'Nothing', 'Leave this part of the day empty') +
+      ids.map(function (id) { var r = D.routines[id], other = partOf(r.start) !== part, l = other && !split ? '<label class="f">From other parts of the day</label>' : ''; if (other) split = true; return l + opt(id, r.name, r.start && !other ? 'usually ' + r.start : '', r.steps); }).join('') +
+      '<div class="foot">' + (D.routines[P.choice] ? '<label class="f" for="tps" style="margin-top:0">Starts at</label><input type="time" id="tps" value="' + esc(P.start) + '" style="margin-bottom:10px">' : '') +
+      '<div class="btns"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok' + (P.choice && P.days.length ? '' : ' disabled style="opacity:.5"') + '>Save for ' + (P.days.length === 1 ? FULLDAY[dayFromIso(P.days[0]).getDay()] : P.days.length + ' days') + '</button></div></div></div></div>';
+    document.querySelector('.sheet .in').scrollTop = y;
+    if ($('tps')) $('tps').oninput = function () { P.start = this.value; };
+  }
+  $('sheet').onclick = function (e) {
+    if (e.target.classList.contains('sheet')) return done();
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) return done();
+    if (b.dataset.dy) { var i = P.days.indexOf(b.dataset.dy); if (i < 0) P.days.push(b.dataset.dy); else P.days.splice(i, 1); return show(); }
+    if (b.dataset.tp) { P.choice = b.dataset.tp; var r = D.routines[P.choice]; P.start = !r ? '' : partOf(r.start) === part ? r.start : { morning: '07:30', afternoon: '13:00', evening: '18:00' }[part]; return show(); }
+    if (b.hasAttribute('data-ok')) api('/api/plan/part', { dates: P.days, part: part, choice: P.choice, start: P.start }).then(function () { done(); toast('Saved'); return refresh(); }).catch(fail);
+  };
+  function done() { $('sheet').onclick = null; closeSheet(); }
+  show();
+}
+
 function drawPlan() {
+  if (!ui.day) return drawWeek();
   var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
   if (!ui.planDate) ui.planDate = isoDay(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
   var d = dayFromIso(ui.planDate), iso = ui.planDate, pl = (D.plans || {})[iso] || {}, ov = pl.routines || {};
   $('title').textContent = 'Plan ahead'; $('sub').textContent = 'Make any day different. Days you leave alone use the usual routines.';
-  var h = '<div class="chips daystrip">';
+  var h = planTabs() + '<div class="chips daystrip">';
   for (var i = 0; i < 21; i++) {
     var dd = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i), di = isoDay(dd);
     h += '<button class="chip dchip' + (di === iso ? ' on' : '') + '" data-pday="' + di + '"><span>' + (i === 0 ? 'Today' : i === 1 ? 'Tmrw' : DAYS[(dd.getDay() + 6) % 7]) + '</span><b>' + dd.getDate() + '</b>' + (hasPlan(di) ? '<i></i>' : '') + '</button>';
@@ -353,6 +417,22 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || b.closest('.sheet')) return;
   var ds = b.dataset;
   if (ds.tab) { ui.tab = ds.tab; ui.pick = null; ui.routine = null; ui.planEdit = null; return draw(); }
+  if (ds.wk) { ui.week = isoDay(addDays(dayFromIso(ui.week), +ds.wk)); return draw(); }
+  if (ds.wday) { ui.day = true; ui.planDate = ds.wday; draw(); return scrollTo(0, 0); }
+  if (ds.cell) { var ce = ds.cell.split(','); return openCell(ce[0], ce[1]); }
+  if (ds.act === 'wkview') { ui.day = false; if (ui.planDate) ui.week = isoDay(monday(dayFromIso(ui.planDate))); return draw(); }
+  if (ds.act === 'dayview') { ui.day = true; return draw(); }
+  if (ds.act === 'newtpl') { ui.routine = { id: null, name: '', start: '13:00', days: [], steps: [], when: 'always', tomorrow: false }; return draw(); }
+  if (ds.act === 'wkcopy') {
+    var wm = dayFromIso(ui.week), nx = addDays(wm, 7), has = [0, 1, 2, 3, 4, 5, 6].some(function (i) { return hasPlan(isoDay(addDays(nx, i))); });
+    if (has && !confirm('The week of ' + shortDate(nx) + ' already has plans. Replace them?')) return;
+    return api('/api/plan/copyweek', { from: ui.week, to: isoDay(nx) }).then(function (j) { ui.week = isoDay(nx); toast(j.left.length ? 'Copied. Left alone: ' + j.left.map(function (x) { return DAYS[(dayFromIso(x).getDay() + 6) % 7]; }).join(', ') : 'Copied'); return refresh(); }).catch(fail);
+  }
+  if (ds.act === 'wkclear') {
+    if (!confirm('Put every day of this week back to usual? Special plans in it, such as Christmas Day, go too.')) return;
+    var cd = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return isoDay(addDays(dayFromIso(ui.week), i)); }).filter(function (x) { return x >= isoDay(new Date()); });
+    return Promise.all(PARTS.map(function (p) { return api('/api/plan/part', { dates: cd, part: p[0], choice: 'usual' }); })).then(function () { toast('Back to usual'); return refresh(); }).catch(fail);
+  }
   if (ds.pday) { ui.planDate = ds.pday; return draw(); }
   if (ds.pedit) {
     var kd = ds.pedit.slice(0, 1), pid = ds.pedit.slice(2), rr = dayRoutines(dayFromIso(ui.planDate), D).filter(function (x) { return x.id === pid; })[0];
