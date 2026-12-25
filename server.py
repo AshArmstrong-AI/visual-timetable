@@ -70,6 +70,7 @@ DEFAULT = {
         'home': lib('home', 'Places', 0, 'home'),
         'go_out': lib('go out', 'Places', 5, 'go_out'),
         'snack': lib('snack', 'Food', 15, 'snack'),
+        'ice_cream': lib('ice cream', 'Food', 10, 'ice_cream'),
         'dinner': lib('dinner', 'Food', 30, 'dinner'),
         'play': lib('play', 'Play', 30, 'play'),
         'drawing': lib('drawing', 'Play', 20, 'drawing'),
@@ -184,6 +185,12 @@ def migrate():
             if steps:
                 DATA['routines'].setdefault(rid, dict(r, steps=steps, days=[], when='always', tomorrow=False))
         done.append('templates')
+        save()
+    if 'ice-cream' not in done:
+        L = DATA['library']
+        if not any(x.get('img') == 'icon:ice_cream' for x in L.values()):
+            L.setdefault('ice_cream', json.loads(json.dumps(DEFAULT['library']['ice_cream'])))
+        done.append('ice-cream')
         save()
 
 def parse_day(s):
