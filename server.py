@@ -521,7 +521,7 @@ def remove_image(path):
         if os.path.exists(p):
             os.remove(p)
 
-MIME = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+MIME = {'.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
         '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json'}
 
 
@@ -570,7 +570,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/wall':
             return self.file(os.path.join(STATIC, 'wall.html'))
         if p.startswith('/static/'):
-            return self.file(os.path.join(STATIC, os.path.basename(p)))
+            return self.file(os.path.join(STATIC, os.path.basename(p)), cache=p.endswith('.woff2'))
         if p.startswith('/img/'):
             return self.file(os.path.join(IMG_DIR, os.path.basename(p)), cache=True)
         if p == '/api/data':

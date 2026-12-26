@@ -1,4 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+/* The lettering is kept here, so the page never waits for the internet before it shows anything. */
+@font-face { font-family: Andika; src: url(/static/andika-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Andika; src: url(/static/andika-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Inter; src: url(/static/inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+/* A phone's dark mode must not repaint the cards: their colours are part of how they are known. */
+:root { color-scheme: only light; }
 :root { --ink: #2B2A28; --quiet: #8A8377; --paper: #F6F2EA; --line: #E6DFD2; --teal: #2F7A6B; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
