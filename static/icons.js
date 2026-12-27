@@ -153,6 +153,14 @@
       P('M88 18c12 8 14 24 4 34', 'none', 3) + P('M86 46l6 8 8-6', 'none', 3) + shadow(60, 106, 44),
     park: L('48,30 112,30', 3.4) + L('52,30 44,104', 3) + L('108,30 116,104', 3) + L('70,30 70,80', 1.8) + L('92,30 92,80', 1.8) + R(64, 80, 34, 6, 2, C.red) +
       O(24, 46, 18, C.green) + R(20, 62, 8, 42, 2, C.brown) + O(18, 40, 2.4, C.red, 1.2) + O(30, 50, 2.4, C.red, 1.2) + shadow(60, 106, 52),
+    playground: L('8,106 24,36', 3) + L('56,106 40,36', 3) + L('24,36 40,36', 3) + L('28,37 26,82', 1.8) + L('38,37 40,82', 1.8) + R(20, 80, 26, 6, 2.5, C.yellow) +
+      P('M72 58C58 66 58 98 38 103l2 7c30-4 28-38 36-44z', C.red) + L('72,58 72,108', 3.4) + L('108,58 108,108', 3.4) + [72, 84, 96].map(function (y) { return L('90,' + y + ' 108,' + y, 2.4); }).join('') + L('90,60 90,108', 2.4) +
+      fig(90, 34, [[-13, 6, -15, 12], [13, 6, 15, 12]], null, { r: 9, body: 20 }) + R(68, 56, 44, 8, 3, C.blue) + L('72,58 72,20', 3) + L('108,58 108,20', 3) + P('M64 22L90 4l26 18z', C.green) + shadow(60, 112, 54),
+    trampoline_park: R(6, 30, 108, 52, 4, C.purple) + R(6, 30, 27, 52, 4, C.teal) + R(87, 30, 27, 52, 4, C.orange) + L('60,30 60,82', 1.8) +
+      P('M20 80h80l16 28H4z', C.blue) + P('M27 85h28l-3 18H18z', C.dark, 1.8) + P('M65 85h28l9 18H68z', C.dark, 1.8) +
+      fig(36, 34, [[-12, -6, -17, -15], [12, -6, 17, -15]], [[-7, 7, -11, 15], [7, 7, 11, 15]], { r: 10, body: 20 }) +
+      fig(84, 18, [[-12, -6, -17, -15], [12, -6, 17, -15]], [[-11, 5, -5, 14], [11, 5, 5, 14]], { r: 10, body: 20 }) +
+      line('M70 60q-4 6-2 12M98 60q4 6 2 12', 2.2, C.white) + shadow(60, 112, 56),
     walk: P('M4 108c40-12 72-12 112 0', 'none', 2) + O(96, 34, 12, C.green) + L('96,46 96,96', 4) +
       '<g transform="rotate(-20 30 92)">' + E(30, 92, 6, 10, C.dark, 0) + O(27, 79, 2, C.dark, 0) + O(31, 78, 2, C.dark, 0) + O(35, 80, 2, C.dark, 0) + '</g>' +
       '<g transform="rotate(-20 44 74)">' + E(44, 74, 6, 10, C.dark, 0) + O(41, 61, 2, C.dark, 0) + O(45, 60, 2, C.dark, 0) + O(49, 62, 2, C.dark, 0) + '</g>' +
@@ -454,8 +462,8 @@
     ['reading', 'books', 'Play'], ['music', 'music', 'Play'], ['sing', 'singing', 'Play'], ['dancing', 'dancing', 'Play'], ['tv', 'TV', 'Play'], ['tablet', 'tablet', 'Play'], ['cars', 'cars', 'Play'], ['train_set', 'train set', 'Play'],
     ['ball', 'ball', 'Play'], ['bubbles', 'bubbles', 'Play'], ['outside', 'play outside', 'Play'], ['garden', 'garden', 'Play'], ['trampoline', 'trampoline', 'Play'], ['swing', 'swing', 'Play'], ['slide', 'slide', 'Play'],
     ['sandpit', 'sandpit', 'Play'], ['bike', 'bike', 'Play'], ['scooter', 'scooter', 'Play'], ['tidy', 'tidy up', 'Play'],
-    ['home', 'home', 'Places'], ['car', 'car', 'Places'], ['bus', 'bus', 'Places'], ['train', 'train', 'Places'], ['plane', 'plane', 'Places'], ['go_out', 'go out', 'Places'], ['walk', 'walk', 'Places'], ['park', 'park', 'Places'],
-    ['soft_play', 'soft play', 'Places'], ['swimming', 'swimming', 'Places'], ['shop', 'shopping', 'Places'], ['cafe', 'cafe', 'Places'], ['library', 'library', 'Places'], ['beach', 'beach', 'Places'], ['farm', 'farm', 'Places'],
+    ['home', 'home', 'Places'], ['car', 'car', 'Places'], ['bus', 'bus', 'Places'], ['train', 'train', 'Places'], ['plane', 'plane', 'Places'], ['go_out', 'go out', 'Places'], ['walk', 'walk', 'Places'], ['park', 'park', 'Places'], ['playground', 'playground', 'Places'],
+    ['soft_play', 'soft play', 'Places'], ['trampoline_park', 'trampoline park', 'Places'], ['swimming', 'swimming', 'Places'], ['shop', 'shopping', 'Places'], ['cafe', 'cafe', 'Places'], ['library', 'library', 'Places'], ['beach', 'beach', 'Places'], ['farm', 'farm', 'Places'],
     ['zoo', 'zoo', 'Places'], ['church', 'church', 'Places'], ['grandparents', "Grandma's house", 'Places'], ['doctor', 'doctor', 'Places'], ['dentist', 'dentist', 'Places'], ['hospital', 'hospital', 'Places'],
     ['bath', 'bath', 'Bedtime'], ['pyjamas', 'pyjamas', 'Bedtime'], ['story', 'story', 'Bedtime'], ['cuddle', 'cuddle', 'Bedtime'], ['rest', 'quiet time', 'Bedtime'], ['bed', 'bed', 'Bedtime'], ['night_light', 'night light', 'Bedtime'],
     ['lights_off', 'lights off', 'Bedtime'], ['sleep', 'sleep', 'Bedtime'],

@@ -45,7 +45,7 @@ body.fromwall #towall { display: block; }
 .btn.danger { color: #B4453A; }
 .note { font-size: 13px; color: var(--quiet); text-align: center; }
 .empty { text-align: center; color: var(--quiet); padding: 26px 10px; font-size: 15px; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .grid .vc-word { white-space: normal; overflow: visible; text-wrap: balance; padding-bottom: 2px; }
 .grid .vc { --bw: 5px; --br: 14px; --pad: 6px; --fs: 14px; aspect-ratio: 1 / 1.12; border-width: 5px; background: #FFFFFF; }
 .grid button { padding: 0; border: 0; background: transparent; text-align: inherit; }
 .newtile { aspect-ratio: 1 / 1.12; border: 2px dashed #C9C2B6; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #5A554C; font-weight: 600; font-size: 14px; background: transparent; width: 100%; }

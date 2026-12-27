@@ -81,6 +81,8 @@ DEFAULT = {
         'reading': lib('reading', 'Play', 15, 'reading'),
         'tidy': lib('tidy up', 'Play', 10, 'tidy'),
         'park': lib('park', 'Places', 45, 'park'),
+        'playground': lib('playground', 'Places', 45, 'playground'),
+        'trampoline_park': lib('trampoline park', 'Places', 60, 'trampoline_park'),
         'walk': lib('walk', 'Places', 20, 'walk'),
         'swimming': lib('swimming', 'Places', 45, 'swimming'),
         'shop': lib('shopping', 'Places', 30, 'shop'),
@@ -191,6 +193,13 @@ def migrate():
         if not any(x.get('img') == 'icon:ice_cream' for x in L.values()):
             L.setdefault('ice_cream', json.loads(json.dumps(DEFAULT['library']['ice_cream'])))
         done.append('ice-cream')
+        save()
+    if 'playground' not in done:
+        L = DATA['library']
+        for card in ('playground', 'trampoline_park'):
+            if not any(x.get('img') == 'icon:' + card for x in L.values()):
+                L.setdefault(card, json.loads(json.dumps(DEFAULT['library'][card])))
+        done.append('playground')
         save()
 
 def parse_day(s):
