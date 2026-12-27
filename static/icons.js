@@ -161,6 +161,9 @@
       fig(36, 34, [[-12, -6, -17, -15], [12, -6, 17, -15]], [[-7, 7, -11, 15], [7, 7, 11, 15]], { r: 10, body: 20 }) +
       fig(84, 18, [[-12, -6, -17, -15], [12, -6, 17, -15]], [[-11, 5, -5, 14], [11, 5, 5, 14]], { r: 10, body: 20 }) +
       line('M70 60q-4 6-2 12M98 60q4 6 2 12', 2.2, C.white) + shadow(60, 112, 56),
+    scooter_park: P('M4 108V52h14c2 26 12 40 30 42h24c18-2 28-16 30-42h14v56z', C.orange) + P('M18 52c2 26 12 40 30 42h24c18-2 28-16 30-42', 'none', 3.4) + L('4,52 18,52', 3.4) + L('102,52 116,52', 3.4) + L('10,52 10,34', 2.4) + L('110,52 110,34', 2.4) + L('4,36 14,36', 2.4) + L('106,36 116,36', 2.4) +
+      line('M76 80L69 40', 3.6) + line('M61 42h14', 4) + fig(52, 26, [[8, 8, 17, 6], [8, 6, 20, 4]], [[-2, 10, -3, 21], [5, 9, 5, 21]], { r: 11, body: 22 }) + P('M40 25a12 12 0 0 1 24 0z', C.blue) + L('38,25 67,25', 2.6) +
+      R(42, 78, 36, 5, 2.5, C.red) + O(46, 88, 5, C.white, 2.4) + O(76, 88, 5, C.white, 2.4) + line('M30 40h-8M28 50h-6', 2.4, C.grey) + shadow(60, 112, 56),
     walk: P('M4 108c40-12 72-12 112 0', 'none', 2) + O(96, 34, 12, C.green) + L('96,46 96,96', 4) +
       '<g transform="rotate(-20 30 92)">' + E(30, 92, 6, 10, C.dark, 0) + O(27, 79, 2, C.dark, 0) + O(31, 78, 2, C.dark, 0) + O(35, 80, 2, C.dark, 0) + '</g>' +
       '<g transform="rotate(-20 44 74)">' + E(44, 74, 6, 10, C.dark, 0) + O(41, 61, 2, C.dark, 0) + O(45, 60, 2, C.dark, 0) + O(49, 62, 2, C.dark, 0) + '</g>' +
@@ -463,7 +466,7 @@
     ['ball', 'ball', 'Play'], ['bubbles', 'bubbles', 'Play'], ['outside', 'play outside', 'Play'], ['garden', 'garden', 'Play'], ['trampoline', 'trampoline', 'Play'], ['swing', 'swing', 'Play'], ['slide', 'slide', 'Play'],
     ['sandpit', 'sandpit', 'Play'], ['bike', 'bike', 'Play'], ['scooter', 'scooter', 'Play'], ['tidy', 'tidy up', 'Play'],
     ['home', 'home', 'Places'], ['car', 'car', 'Places'], ['bus', 'bus', 'Places'], ['train', 'train', 'Places'], ['plane', 'plane', 'Places'], ['go_out', 'go out', 'Places'], ['walk', 'walk', 'Places'], ['park', 'park', 'Places'], ['playground', 'playground', 'Places'],
-    ['soft_play', 'soft play', 'Places'], ['trampoline_park', 'trampoline park', 'Places'], ['swimming', 'swimming', 'Places'], ['shop', 'shopping', 'Places'], ['cafe', 'cafe', 'Places'], ['library', 'library', 'Places'], ['beach', 'beach', 'Places'], ['farm', 'farm', 'Places'],
+    ['soft_play', 'soft play', 'Places'], ['trampoline_park', 'trampoline park', 'Places'], ['scooter_park', 'scooter park', 'Places'], ['swimming', 'swimming', 'Places'], ['shop', 'shopping', 'Places'], ['cafe', 'cafe', 'Places'], ['library', 'library', 'Places'], ['beach', 'beach', 'Places'], ['farm', 'farm', 'Places'],
     ['zoo', 'zoo', 'Places'], ['church', 'church', 'Places'], ['grandparents', "Grandma's house", 'Places'], ['doctor', 'doctor', 'Places'], ['dentist', 'dentist', 'Places'], ['hospital', 'hospital', 'Places'],
     ['bath', 'bath', 'Bedtime'], ['pyjamas', 'pyjamas', 'Bedtime'], ['story', 'story', 'Bedtime'], ['cuddle', 'cuddle', 'Bedtime'], ['rest', 'quiet time', 'Bedtime'], ['bed', 'bed', 'Bedtime'], ['night_light', 'night light', 'Bedtime'],
     ['lights_off', 'lights off', 'Bedtime'], ['sleep', 'sleep', 'Bedtime'],
