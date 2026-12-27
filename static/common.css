@@ -17,5 +17,7 @@ button { font-family: inherit; cursor: pointer; }
 .vc-word { font-family: Andika, Nunito, system-ui, sans-serif; font-weight: 700; text-align: center; line-height: 1.1; font-size: var(--fs, 16px);
   margin-top: 4px; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-tick { position: absolute; top: -10px; right: -10px; width: var(--tk, 30px); height: var(--tk, 30px); border-radius: 50%; background: var(--teal);
-  color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: calc(var(--tk, 30px) * 0.6); border: 3px solid #FFFFFF; }
-.done { opacity: 0.45; }
+  color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: calc(var(--tk, 30px) * 0.6); border: 3px solid #FFFFFF; z-index: 2; }
+/* A finished card is faded by a veil in the page's colour, with the tick solid on top of it. */
+.done { isolation: isolate; z-index: 1; } .done .vc-word { z-index: 0; }
+.done::before { content: ''; position: absolute; inset: calc(var(--bw, 8px) * -1); border-radius: var(--br, 16px); background: var(--tpaper, var(--paper)); opacity: 0.55; z-index: 1; pointer-events: none; }
