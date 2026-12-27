@@ -209,6 +209,8 @@ function render() {
     next.innerHTML = card(item(nx), { label: nx.label }) + '<div><div class="lbl">' + (nx.lib === 'change' ? 'something different' : 'next') + '</div><div class="w">' + esc(nx.label || item(nx).label) + '</div></div>' + (TH ? '<div class="friend">' + drawn('friend') + '</div>' + (TH.next ? '<div class="bow" aria-hidden="true">' + TH.next + '</div>' : '') : '');
     var nl = (nx.label || item(nx).label).length; next.style.setProperty('--xfs', nl <= 12 ? 'calc(5.4 * var(--h))' : nl <= 20 ? 'calc(4.2 * var(--h))' : 'calc(3.4 * var(--h))');
     var fr = next.querySelector('.friend'); if (fr && next.scrollWidth > next.clientWidth + 1) fr.remove();   // a long word keeps the space
+    // Two lines of words get a little smaller, so they stay inside the dashed edge.
+    var pic = next.querySelector('.vc'), txt = next.querySelector('.w').parentNode; for (var fs = nl <= 12 ? 5.2 : nl <= 20 ? 4 : 3.2; fs >= 2.4 && txt.offsetHeight > pic.offsetHeight; fs -= 0.2) next.style.setProperty('--xfs', 'calc(' + fs.toFixed(1) + ' * var(--h))');
     next.style.borderColor = nx.lib === 'change' ? '#E2574C' : '#C9C2B6';
   } else next.classList.add('hide');
   lastKey = key;
