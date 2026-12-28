@@ -43,7 +43,7 @@ header { flex: none; height: calc(9 * var(--h)); display: flex; justify-content:
 #next .w { font-family: Andika, sans-serif; font-weight: 700; font-size: var(--xfs, calc(5.4 * var(--h))); line-height: 1.05; }
 #fin { flex: none; height: calc(14 * var(--h)); border: 0; border-radius: calc(3.2 * var(--h)); background: var(--teal); color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--h));
   box-shadow: 0 calc(0.9 * var(--h)) 0 #235C51; font-family: Andika, sans-serif; font-weight: 700; font-size: calc(7.4 * var(--h)); }
-#fin:active { transform: translateY(calc(0.5 * var(--h))); box-shadow: 0 calc(0.4 * var(--h)) 0 #235C51; }
+#fin { touch-action: none; -webkit-tap-highlight-color: transparent; } #fin:active, #fin.press { transform: translateY(calc(0.5 * var(--h))); box-shadow: 0 calc(0.4 * var(--h)) 0 #235C51; }
 #fin svg { width: calc(9 * var(--h)); height: calc(9 * var(--h)); }
 .idle { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--h)); background: #FFFFFF; border-radius: calc(3.2 * var(--h)); border: calc(1.6 * var(--h)) solid #E6DFD2; text-align: center; }
 .idle .clock { font-family: Andika, sans-serif; font-weight: 700; font-size: calc(16 * var(--h)); line-height: 1; }
@@ -86,7 +86,7 @@ button.tod { font: inherit; color: inherit; cursor: pointer; text-align: left; }
 <script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script>
-var D = null, build = 0, offset = 0, busy = false, lastKey = '';
+var D = null, build = 0, offset = 0, lastKey = '', lastPress = 0, sending = false, turn = 0, starOn = false;
 var SUN = '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="24" fill="#F7D36B" stroke="#3A3833" stroke-width="5"/><path d="M60 14v12M60 94v12M14 60h12M94 60h12M27 27l9 9M84 84l9 9M27 93l9-9M84 36l9-9" stroke="#3A3833" stroke-width="5" stroke-linecap="round"/></svg>';
 var AFT = '<svg viewBox="0 0 120 120"><circle cx="60" cy="48" r="22" fill="#F7D36B" stroke="#3A3833" stroke-width="5"/><path d="M12 92c16-12 32-12 48 0s32 12 48 0" fill="none" stroke="#3A3833" stroke-width="5" stroke-linecap="round"/><path d="M60 10v8M24 48h-8M104 48h-8" stroke="#3A3833" stroke-width="5" stroke-linecap="round"/></svg>';
 var NIGHT = '<svg viewBox="0 0 120 120"><path d="M70 18a40 40 0 1 0 32 56a32 32 0 1 1-32-56z" fill="#C9D3EA" stroke="#3A3833" stroke-width="5" stroke-linejoin="round"/><path d="M26 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM44 52l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#F7D36B" stroke="#3A3833" stroke-width="2.5" stroke-linejoin="round"/></svg>';
@@ -157,7 +157,7 @@ function render() {
   var strip = document.getElementById('strip'), nowEl = document.getElementById('now'), next = document.getElementById('next'), fin = document.getElementById('fin'), then = document.getElementById('then');
   var item = function (s) { return L[s.lib]; }, ft = (D.settings || {}).mode === 'firstthen';
   document.getElementById('app').classList.toggle('ft', ft);
-  then.classList.add('hide');
+  then.classList.add('hide'); starOn = false;
   if (!steps.length || all || night) {
     strip.classList.toggle('hide', !all && !night);
     var nr = nextRoutine(n), when = nr ? (nr.day === 0 ? 'at ' + nr.start : nr.day === 1 ? 'tomorrow at ' + nr.start : DAYS[(n.getDay() + 6 + nr.day) % 7] + ' at ' + nr.start) : '';
@@ -180,7 +180,7 @@ function render() {
     } else {
       nowEl.innerHTML = '<div class="idle">' + (TH ? '<div class="scene">' + drawn('scene') + '</div>' : '') + '<div class="clock">' + hhmm(n) + '</div><div class="msg">' + (nr ? esc(nr.name) + ' ' + when : '') + '</div></div>';
     }
-    if (star) key += '|star';
+    starOn = star; if (star) key += '|star';
     if (key !== lastKey && (star || lastKey.indexOf('|star') > 0)) { nowEl.classList.remove('pop'); void nowEl.offsetWidth; nowEl.classList.add('pop'); }
     finWord(star ? (t.date && t.date < isoDay(n) ? 'today' : 'tomorrow') : 'finished');
     next.classList.add('hide'); fin.classList.toggle('hide', !star); lastKey = key; return;
@@ -217,7 +217,10 @@ function render() {
 }
 
 function poll() {
-  api('/api/data?since=' + (D ? D.version : '')).then(function (j) {
+  if (sending) return;
+  var mine = turn;
+  return api('/api/data?since=' + (D ? D.version : '')).then(function (j) {
+    if (mine !== turn) return;      // Finished was pressed while this was on its way, so it is already out of date
     document.getElementById('offline').classList.add('hide');
     offset = j.server_time * 1000 - Date.now();
     if (build && j.build && j.build !== build) return location.reload(); build = j.build || build;   // a new version was installed
@@ -226,10 +229,39 @@ function poll() {
   }).catch(function () { document.getElementById('offline').classList.remove('hide'); });
 }
 
-document.getElementById('fin').addEventListener('click', function () {
-  if (busy || !D) return; busy = true;
-  api('/api/today/finish', {}).then(poll).finally(function () { setTimeout(function () { busy = false; }, 1500); });
-});
+/* Finished: counts the moment it is touched, however the hand lands or slides, and the board moves on straight away.
+   The server is told afterwards, and told again if the connection drops. */
+function finished() {
+  if (!D || sending || Date.now() - lastPress < 1500) return;      // one press, one step, even with a drumming hand
+  var t = D.today, steps = t.steps || [], fin = document.getElementById('fin');
+  if (!steps.length || fin.classList.contains('hide')) return;
+  lastPress = Date.now(); sending = true; turn++;
+  var say = { from: t.done || 0, star: starOn, routine: t.routine || '' };
+  if (starOn) t.star = false;
+  else if ((t.done || 0) < steps.length) {
+    t.done = (t.done || 0) + 1; t.stepStarted = (Date.now() + offset) / 1000;
+    t.star = t.done >= steps.length || sleepLast(t, steps, t.done, new Date(Date.now() + offset));
+  }
+  fin.classList.add('press'); setTimeout(function () { fin.classList.remove('press'); }, 180);
+  render(); tell(say, 0);
+}
+function tell(say, n) {
+  var stop = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (stop) stop.abort(); }, 5000);
+  fetch('/api/today/finish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(say), signal: stop ? stop.signal : undefined }).then(function (r) {
+    if (!r.ok) throw new Error('error');
+    clearTimeout(tm); sending = false; turn++; poll();
+  }).catch(function () {
+    clearTimeout(tm);
+    if (n < 5) { if (n > 0) document.getElementById('offline').classList.remove('hide'); return setTimeout(function () { tell(say, n + 1); }, 600 * (n + 1)); }
+    sending = false; turn++; if (D) D.version = ''; poll();       // give up: show what the server has
+  });
+}
+(function () {
+  var f = document.getElementById('fin'), touched = 0;
+  f.addEventListener('pointerdown', function (e) { if (e.button > 0) return; touched = Date.now(); finished(); });
+  f.addEventListener('click', function () { if (Date.now() - touched > 1500) finished(); });      // a keyboard, or a very old browser
+  f.addEventListener('contextmenu', function (e) { e.preventDefault(); });      // a long press is still just a press
+})();
 /* Change the part of the day by hand, such as a very early start. Closes by itself if nobody chooses. */
 var pickT = 0;
 function pickClose() { clearTimeout(pickT); document.getElementById('pick').classList.add('hide'); }

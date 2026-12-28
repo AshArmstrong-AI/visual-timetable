@@ -626,6 +626,12 @@ class H(BaseHTTPRequestHandler):
     def route(self, p, b):
         t = DATA['today']; L = DATA['library']; R = DATA['routines']
         if p == '/api/today/finish':
+            # The wall says which step it was finishing, so a press sent twice over a poor connection only counts once.
+            if 'from' in b:
+                if b.get('from') != t['done'] or b.get('routine', t.get('routine')) != t.get('routine') or (b.get('star') and not t.get('star')):
+                    return {'ok': True, 'late': True}
+                if not b.get('star'):
+                    t['star'] = False                         # the star was not on the board any more (last night's, say), so the press is for the step
             if t.get('star'):
                 t['star'] = False                             # the star has been seen: on to the next day's card
             elif t['done'] < len(t['steps']):
